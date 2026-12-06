@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Quick Capture{% endblock %}
+{% block eyebrow %}Fast note inbox{% endblock %}
+{% block page_title %}Quick Capture{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Write it down, sort it later</p>
+    <h2>Quick capture</h2>
+    <p class="page-head__lead">
+      Save an idea, reminder, academic note, project concept or task the moment it
+      appears. Nothing here needs a date or a category to be useful.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'journal:capture_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      Open capture form
+    </a>
+  </div>
+</div>
+
+<section class="capture-panel" aria-labelledby="capture-quick-heading">
+  <div class="capture-panel__head">
+    <span class="capture-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="capture" %}</span>
+    <div>
+      <p class="eyebrow">One field, no friction</p>
+      <h3 id="capture-quick-heading">Capture something now</h3>
+    </div>
+  </div>
+  <form class="capture-panel__form" method="post" action="{% url 'journal:capture_quick' %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <label class="visually-hidden" for="quick-capture-content">Capture</label>
+    <textarea class="input capture-panel__input" id="quick-capture-content" name="content" rows="2" required placeholder="Type it here and press save…">{{ capture_form.content.value|default:"" }}</textarea>
+    <div class="capture-panel__foot">
+      <label class="capture-panel__type">
+        <span class="toolbar__label">Type</span>
+        <select class="input input--select" name="category">
+          {% for value, label in capture_form.fields.category.choices %}
+            <option value="{{ value }}"{% if value == "idea" %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn--primary" type="submit">
+        {% include "partials/icon.html" with name="check" %}
+        Save capture
+      </button>
+    </div>
+  </form>
+</section>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="capture" %}</span>
+      <span class="tag">All</span>
+    </div>
+    <p class="stat-card__label">Captures</p>
+    <p class="stat-card__value">{{ total_count }}</p>
+    <p class="stat-card__note">Everything you have written down.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="inbox" %}</span>
+      <span class="tag">Unsorted</span>
+    </div>
+    <p class="stat-card__label">Inbox</p>
+    <p class="stat-card__value">{{ inbox_count }}</p>
+    <p class="stat-card__note">Still waiting to be organised.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+      <span class="tag">Sorted</span>
+    </div>
+    <p class="stat-card__label">Organised</p>
+    <p class="stat-card__value">{{ organised_count }}</p>
+    <p class="stat-card__note">Processed into something useful.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="archive" %}</span>
+      <span class="tag">Filed</span>
+    </div>
+    <p class="stat-card__label">Archived</p>
+    <p class="stat-card__value">{{ archived_count }}</p>
+    <p class="stat-card__note">Kept, but out of the way.</p>
+  </div>
+</div>
+
+<form class="filter-bar filter-bar--wrap" method="get" action="{% url 'journal:capture_list' %}">
+  <label class="filter-bar__field filter-bar__field--wide">
+    <span class="toolbar__label">Search</span>
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Search captured notes">
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Status</span>
+    <select class="input input--select" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Type</span>
+    <select class="input input--select" name="category">
+      <option value="">All types</option>
+      {% for value, label in category_choices %}
+        <option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="filter-bar__actions">
+    <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+    {% if query or selected_status or selected_category %}
+      <a class="toolbar__reset" href="{% url 'journal:capture_list' %}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if captures %}
+  <ul class="capture-list">
+    {% for capture in captures %}
+      <li class="capture-item capture-item--{{ capture.status }}">
+        <div class="capture-item__body">
+          <div class="capture-item__top">
+            <span class="tag tag--category">{{ capture.category_label }}</span>
+            <span class="state state--{{ capture.status }}"><span class="state__dot" aria-hidden="true"></span>{{ capture.status_label }}</span>
+            <span class="capture-item__time">{{ capture.created_at|date:"j M Y, H:i" }}</span>
+          </div>
+          <p class="capture-item__content">{{ capture.content|linebreaksbr }}</p>
+        </div>
+        <div class="capture-item__actions">
+          {% if capture.status != "organised" %}
+            <form method="post" action="{% url 'journal:capture_status' capture.pk 'organised' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn--ghost btn--small" type="submit">Organise</button>
+            </form>
+          {% endif %}
+          {% if capture.status != "inbox" %}
+            <form method="post" action="{% url 'journal:capture_status' capture.pk 'inbox' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="icon-btn icon-btn--subtle" type="submit" title="Return to inbox" aria-label="Return to inbox">
+                {% include "partials/icon.html" with name="inbox" %}
+              </button>
+            </form>
+          {% endif %}
+          {% if capture.status != "archived" %}
+            <form method="post" action="{% url 'journal:capture_status' capture.pk 'archived' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="icon-btn icon-btn--subtle" type="submit" title="Archive capture" aria-label="Archive capture">
+                {% include "partials/icon.html" with name="archive" %}
+              </button>
+            </form>
+          {% endif %}
+          <a class="icon-btn icon-btn--subtle" href="{% url 'journal:capture_update' capture.pk %}" title="Edit capture" aria-label="Edit capture">
+            {% include "partials/icon.html" with name="edit" %}
+          </a>
+          <a class="icon-btn icon-btn--subtle" href="{% url 'journal:capture_delete' capture.pk %}" title="Delete capture" aria-label="Delete capture">
+            {% include "partials/icon.html" with name="trash" %}
+          </a>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <section class="panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="capture" %}</span>
+      </div>
+      <h4>No captures{% if query or selected_status or selected_category %} match these filters{% endif %}</h4>
+      <p>
+        Use the box above the moment a thought appears. Sorting can wait until
+        later.
+      </p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

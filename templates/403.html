@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied{% endblock %}
+{% block eyebrow %}Not allowed{% endblock %}
+{% block page_title %}Access denied{% endblock %}
+
+{% block content %}
+<section class="panel error-panel" aria-labelledby="error-title">
+  <p class="error-panel__code" aria-hidden="true">403</p>
+  <h2 id="error-title">You do not have permission to do that</h2>
+  <p class="error-panel__message">
+    This action was blocked. If you believe you should have access, sign in again
+    and try once more.
+  </p>
+  <div class="form-actions">
+    <a class="btn btn--primary" href="{% url 'dashboard:home' %}">
+      {% include "partials/icon.html" with name="dashboard" %}
+      Back to dashboard
+    </a>
+  </div>
+</section>
+{% endblock %}

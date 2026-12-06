@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Rename device{% endblock %}
+{% block eyebrow %}Push subscriptions{% endblock %}
+{% block page_title %}Rename device{% endblock %}
+
+{% block content %}
+{% include "notifications/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ subscription.short_endpoint }}</p>
+    <h2>Rename this device</h2>
+    <p class="page-head__lead">
+      A friendly name makes it easy to tell your phone from your laptop in the
+      device list and delivery history.
+    </p>
+  </div>
+</div>
+
+<form class="form-layout form-layout--narrow" method="post" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  <section class="panel">
+    {% include "partials/form_field.html" with field=form.device_label %}
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">
+        {% include "partials/icon.html" with name="check" %}
+        Save name
+      </button>
+      <a class="btn btn--ghost" href="{% url 'notifications:devices' %}">Cancel</a>
+    </div>
+  </section>
+</form>
+{% endblock %}

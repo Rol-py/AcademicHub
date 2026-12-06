@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Reschedule Study Block{% endblock %}
+{% block eyebrow %}Personal study planner{% endblock %}
+{% block page_title %}Reschedule Study Block{% endblock %}
+
+{% block content %}
+{% include "planner/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ week_url }}">Study Planner</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'planner:session_detail' session.pk %}">{{ session.title }}</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Reschedule</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Approval required</p>
+    <h2>Find a new slot for “{{ session.title }}”</h2>
+    <p class="page-head__lead">
+      Nothing is moved automatically. Review the suggested free windows, choose one,
+      then approve the change. The missed block stays in your history.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost btn--small" href="{% url 'planner:session_detail' session.pk %}">Back to block</a>
+  </div>
+</div>
+
+<section class="panel reschedule-source" aria-labelledby="missed-block-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Missed block</p>
+      <h3 id="missed-block-heading">{{ session.course.code }} · {{ session.title }}</h3>
+    </div>
+    {% include "planner/_status.html" with session=session %}
+  </div>
+  <p class="panel__text">
+    Originally planned for {{ session.date|date:"l, j F Y" }} at {{ session.time_label }}
+    ({{ session.duration_hours|floatformat:"-1" }} hours). Suggested slots are checked
+    against lectures, timed calendar events and other planned study blocks for the
+    next {{ lookahead_days }} days.
+  </p>
+</section>
+
+<form class="form reschedule-form" method="post" novalidate data-reschedule-form>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+
+  <section class="panel" aria-labelledby="suggestions-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Suggestions</p>
+        <h3 id="suggestions-heading">Free windows</h3>
+      </div>
+      <span class="tag">{{ suggestions|length }} option{{ suggestions|length|pluralize }}</span>
+    </div>
+
+    {% if suggestions %}
+      <p class="panel__text">
+        Pick one slot. Each suggestion explains why it is free. The original block
+        is preserved as <strong>rescheduled</strong>; a new linked block is created
+        only after you approve.
+      </p>
+
+      <fieldset class="slot-choices">
+        <legend class="visually-hidden">Suggested reschedule slots</legend>
+        {% for suggestion in suggestions %}
+          <div class="slot-choice">
+            <input
+              class="checkbox__input"
+              type="radio"
+              name="slot"
+              id="slot-{{ forloop.counter }}"
+              value="{{ suggestion.value }}"
+              {% if forloop.first %}checked{% endif %}
+              required
+            >
+            <label class="slot-choice__label" for="slot-{{ forloop.counter }}">
+              <span class="slot-choice__top">
+                <span class="slot-choice__date">{{ suggestion.date_label }}</span>
+                <span class="pill pill--quiet">{{ suggestion.time_label }}</span>
+                {% if suggestion.same_time %}<span class="pill pill--success">Same start time</span>{% endif %}
+                <span class="tag">{{ suggestion.relative_label }}</span>
+              </span>
+              <span class="slot-choice__reason">{{ suggestion.reason }}</span>
+            </label>
+          </div>
+        {% endfor %}
+      </fieldset>
+
+      <div class="field">
+        <label class="field__label" for="reschedule-note">Reason (optional)</label>
+        <textarea class="input" id="reschedule-note" name="note" rows="3" maxlength="240" placeholder="For example: travel ran late, so I moved this block to the next free evening.">{{ request.POST.note }}</textarea>
+        <p class="field__hint">This note is stored with the replacement block.</p>
+      </div>
+
+      <label class="checkbox checkbox--warning" for="reschedule-confirm">
+        <input class="checkbox__input" type="checkbox" id="reschedule-confirm" name="confirm" required>
+        <span>I approve this change. I understand the original missed block stays in history and the new block is created in the chosen slot.</span>
+      </label>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          Approve reschedule
+        </button>
+        <a class="btn btn--ghost" href="{% url 'planner:session_detail' session.pk %}">Keep block as missed</a>
+      </div>
+    {% else %}
+      <div class="empty-state empty-state--compact">
+        <div class="orbit orbit--small" aria-hidden="true">
+          <span class="orbit__ring"></span>
+          <span class="orbit__core">{% include "partials/icon.html" with name="warning" %}</span>
+        </div>
+        <h4>No free slot found</h4>
+        <p>
+          The next {{ lookahead_days }} days are fully occupied by lectures, calendar
+          items or other planned study blocks. Free up time, then try again.
+        </p>
+        <a class="btn btn--ghost btn--small" href="{{ week_url }}">Review the week</a>
+      </div>
+    {% endif %}
+  </section>
+</form>
+
+<section class="panel panel--quiet" aria-labelledby="reschedule-rules-heading">
+  <p class="eyebrow">How rescheduling works</p>
+  <h3 id="reschedule-rules-heading">Nothing moves without you</h3>
+  <ul class="rules-list">
+    <li>The missed block is never edited into the new time. It stays as history with the status <strong>rescheduled</strong>.</li>
+    <li>A new block is created with the same course, title and objective, linked back to the original.</li>
+    <li>Suggestions skip the original start time on the original day, so you are not offered the slot you missed.</li>
+    <li>Only one occurrence of a weekly plan is affected — the rest of the plan is untouched.</li>
+  </ul>
+</section>
+{% endblock %}

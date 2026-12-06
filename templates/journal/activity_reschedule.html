@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Reschedule {{ activity.title }}{% endblock %}
+{% block eyebrow %}Experience journal{% endblock %}
+{% block page_title %}Reschedule Activity{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:activity_list' %}">Experience Journal</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Reschedule</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ activity.type_label }} · originally {{ activity.date|date:"D, j M Y" }}</p>
+    <h2>Move “{{ activity.title }}” to a new date</h2>
+    <p class="page-head__lead">
+      Rescheduling never overwrites the original. The activity you have now becomes
+      a rescheduled record, and a linked replacement is created for the new date.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="reschedule-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">New date</p>
+        <h3 id="reschedule-form-heading">Choose when this happens instead</h3>
+      </div>
+      <span class="state state--{{ activity.status }}"><span class="state__dot" aria-hidden="true"></span>{{ activity.status_label }}</span>
+    </div>
+
+    <div class="reschedule-source">
+      <div class="reschedule-source__item">
+        <p class="eyebrow">Original</p>
+        <p class="reschedule-source__title">{{ activity.title }}</p>
+        <p class="reschedule-source__meta">{{ activity.date|date:"l, j F Y" }} · {{ activity.time_label }}</p>
+      </div>
+      <span class="reschedule-source__arrow" aria-hidden="true">{% include "partials/icon.html" with name="arrow-right" %}</span>
+      <div class="reschedule-source__item reschedule-source__item--target">
+        <p class="eyebrow">Replacement</p>
+        <p class="reschedule-source__title">{{ activity.title }}</p>
+        <p class="reschedule-source__meta">New date below · same time and details</p>
+      </div>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.new_date %}
+      {% include "partials/form_field.html" with field=form.note %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="refresh" %}
+          Reschedule and keep history
+        </button>
+        <a class="btn btn--ghost" href="{{ activity.get_absolute_url }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">What will happen</p>
+    <h3>History is preserved</h3>
+    <ul class="rules-list">
+      <li>This record becomes <strong>rescheduled</strong> and keeps its original date.</li>
+      <li>A new planned activity is created for the date you choose.</li>
+      <li>The two records link to each other.</li>
+      <li>Reflections stay attached to this original record.</li>
+    </ul>
+    <p class="panel__text">
+      Only planned or missed activities can be rescheduled, and an activity can
+      only be rescheduled once. Move the replacement instead if plans change
+      again.
+    </p>
+  </aside>
+</div>
+{% endblock %}

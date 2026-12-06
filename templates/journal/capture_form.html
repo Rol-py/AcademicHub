@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Capture{% else %}New Capture{% endif %}{% endblock %}
+{% block eyebrow %}Fast note inbox{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Capture{% else %}New Capture{% endif %}{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:capture_list' %}">Quick Capture</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}Edit capture{% else %}New capture{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Adjust the note{% else %}Write it down{% endif %}</p>
+    <h2>{% if is_edit %}Edit this capture{% else %}Capture a thought{% endif %}</h2>
+    <p class="page-head__lead">
+      Keep it short if you like. The category is a hint for later, not a
+      requirement.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="capture-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Capture</p>
+        <h3 id="capture-form-heading">{% if is_edit %}Update note{% else %}New note{% endif %}</h3>
+      </div>
+      <span class="tag">{% if is_edit %}Editing{% else %}New{% endif %}</span>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.content %}
+      {% include "partials/form_field.html" with field=form.category %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Save capture{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% url 'journal:capture_list' %}">Cancel</a>
+        {% if is_edit %}
+          <a class="btn btn--danger btn--small" href="{% url 'journal:capture_delete' capture.pk %}">
+            {% include "partials/icon.html" with name="trash" %}
+            Delete
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Keep it fast</p>
+    <h3>Capturing beats sorting</h3>
+    <ul class="rules-list">
+      <li>Ideas, reminders and academic information.</li>
+      <li>Project concepts and personal thoughts.</li>
+      <li>Tasks you will organise later.</li>
+    </ul>
+    <p class="panel__text">
+      Quick capture exists so nothing slips away while you are busy. Organise the
+      inbox when you have time — not while the thought is fresh.
+    </p>
+  </aside>
+</div>
+{% endblock %}

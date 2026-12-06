@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}{{ note.title }}{% endblock %}
+{% block eyebrow %}Class representative workspace{% endblock %}
+{% block page_title %}CR Record{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:notebook_list' %}">CR Notebook</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ note.title }}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ note.category_label }} · {{ note.date|date:"D, j M Y" }}</p>
+    <h2>{{ note.title }}</h2>
+    <p class="page-head__lead">
+      {% include "journal/_status.html" with status=note.status label=note.status_label %}
+      <span class="priority priority--{{ note.priority }}">{{ note.priority_label }} priority</span>
+      {% if note.follow_up_date %}
+        · {{ note.follow_up_label }}
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'journal:notebook_update' note.pk %}">
+      {% include "partials/icon.html" with name="edit" %}
+      Edit record
+    </a>
+    <a class="btn btn--primary" href="{% url 'journal:notebook_list' %}">
+      {% include "partials/icon.html" with name="notebook" %}
+      All records
+    </a>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel" aria-labelledby="note-detail-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Record details</p>
+          <h3 id="note-detail-heading">{{ note.category_label }}</h3>
+        </div>
+        {% include "journal/_status.html" with status=note.status label=note.status_label %}
+      </div>
+
+      <dl class="detail-list">
+        <div class="detail-list__row">
+          <dt>Date</dt>
+          <dd>{{ note.date|date:"l, j F Y" }}</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Course</dt>
+          <dd>
+            {% if note.course %}
+              <span class="course-code">
+                <span class="course-dot" style="--course-colour: {{ note.course.colour }};" aria-hidden="true"></span>
+                {{ note.course.code }} — {{ note.course.name }}
+              </span>
+            {% else %}
+              Not linked to a course
+            {% endif %}
+          </dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Lecturer</dt>
+          <dd>{{ note.lecturer.name|default:"Not linked to a lecturer" }}</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Priority</dt>
+          <dd><span class="priority priority--{{ note.priority }}">{{ note.priority_label }}</span></dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Follow-up</dt>
+          <dd>
+            {% if note.follow_up_date %}
+              <span class="follow-up-chip follow-up-chip--{{ note.follow_up_state }}">
+                {% include "partials/icon.html" with name="calendar" %}
+                {{ note.follow_up_date|date:"l, j F Y" }}
+              </span>
+              {% if note.is_overdue %}<span class="text-warning"> · overdue</span>{% endif %}
+            {% else %}
+              No follow-up date set
+            {% endif %}
+          </dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Updated</dt>
+          <dd>{{ note.updated_at|date:"j M Y, H:i" }}</dd>
+        </div>
+      </dl>
+
+      <div class="detail-objective">
+        <p class="eyebrow">Description</p>
+        {% if note.description %}
+          <div class="prose">{{ note.description|linebreaks }}</div>
+        {% else %}
+          <p class="panel__text">No description was added.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel panel--quiet" aria-labelledby="note-actions-heading">
+      <p class="eyebrow">Status</p>
+      <h3 id="note-actions-heading">Move this record</h3>
+      <p class="panel__text">Status changes are saved immediately. Nothing is deleted.</p>
+      <div class="action-stack">
+        {% for value, label in status_choices %}
+          {% if value != note.status %}
+            <form method="post" action="{% url 'journal:notebook_status' note.pk value %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ note.get_absolute_url }}">
+              <button class="btn btn--ghost btn--small btn--block" type="submit">{{ label }}</button>
+            </form>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel panel--quiet">
+      <p class="eyebrow">Follow-up</p>
+      <h3>{{ note.follow_up_label }}</h3>
+      <p class="panel__text">
+        Follow-up dates are prompts, not automatic actions. Resolve or archive
+        this record once the class has what it needs.
+      </p>
+      <a class="text-link panel__link" href="{% url 'journal:notebook_update' note.pk %}">
+        Change follow-up date
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </a>
+    </section>
+
+    <section class="panel panel--quiet">
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this class-representative record permanently.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'journal:notebook_delete' note.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete record
+        </a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

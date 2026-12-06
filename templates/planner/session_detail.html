@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}{{ session.title }}{% endblock %}
+{% block eyebrow %}Personal study planner{% endblock %}
+{% block page_title %}Study Block{% endblock %}
+
+{% block content %}
+{% include "planner/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ week_url }}">Study Planner</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'planner:day' session.date|date:'Y-m-d' %}">{{ session.date|date:"l j F" }}</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ session.title }}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ session.course.code }} · {{ session.course.name }}</p>
+    <h2>{{ session.title }}</h2>
+    <p class="page-head__lead">
+      {{ session.date|date:"l, j F Y" }} · {{ session.time_label }} ·
+      {{ session.duration_hours|floatformat:"-1" }} hours
+    </p>
+  </div>
+  <div class="page-head__actions">
+    {% include "planner/_status.html" with session=session %}
+    <a class="btn btn--ghost btn--small" href="{% url 'journal:activity_create' %}?study_session={{ session.pk }}">
+      {% include "partials/icon.html" with name="journal" %}
+      Record experience
+    </a>
+    <a class="btn btn--ghost btn--small" href="{% url 'planner:day' session.date|date:'Y-m-d' %}">
+      {% include "partials/icon.html" with name="calendar" %}
+      Open day
+    </a>
+  </div>
+</div>
+
+{% if conflicts %}
+  <div class="alert alert--error" role="alert">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <div class="alert__text">
+      <p>This block clashes with:</p>
+      <ul class="alert-list">
+        {% for item in conflicts %}<li>{{ item.label }}</li>{% endfor %}
+      </ul>
+      <p>Move the block or adjust the clashing item before the study time.</p>
+    </div>
+  </div>
+{% endif %}
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel" aria-labelledby="block-details-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Block details</p>
+          <h3 id="block-details-heading">What this time is for</h3>
+        </div>
+        {% if session.is_recurring %}<span class="tag">Part of a weekly plan</span>{% endif %}
+      </div>
+
+      <dl class="detail-list">
+        <div class="detail-list__row">
+          <dt>Course</dt>
+          <dd>
+            <span class="course-code">
+              <span class="course-dot" style="--course-colour: {{ session.course.colour }};" aria-hidden="true"></span>
+              {{ session.course.code }} — {{ session.course.name }}
+            </span>
+          </dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Date</dt>
+          <dd>{{ session.date|date:"l, j F Y" }}</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Time</dt>
+          <dd>{{ session.time_label }} ({{ session.duration_hours|floatformat:"-1" }} h)</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Status</dt>
+          <dd>{% include "planner/_status.html" with session=session %}</dd>
+        </div>
+        {% if session.recurrence_group %}
+          <div class="detail-list__row">
+            <dt>Weekly plan</dt>
+            <dd>One occurrence of a recurring plan. Other occurrences are unaffected.</dd>
+          </div>
+        {% endif %}
+      </dl>
+
+      <div class="detail-objective">
+        <p class="eyebrow">Objective</p>
+        {% if session.objective %}
+          <p>{{ session.objective|linebreaksbr }}</p>
+        {% else %}
+          <p class="panel__text">No objective recorded. Add one when editing a planned block so you know where to start.</p>
+        {% endif %}
+      </div>
+
+      <p class="inline-note">
+        {% include "partials/icon.html" with name="check-circle" %}
+        Completing a block records time set aside. It does not mean the subject is mastered.
+      </p>
+      <p class="inline-note">
+        {% include "partials/icon.html" with name="journal" %}
+        Want to record what you actually got through? Use
+        <a class="text-link" href="{% url 'journal:activity_create' %}?study_session={{ session.pk }}">Record experience</a>
+        to open a journal entry for this block.
+      </p>
+    </section>
+
+    {% if previous_block %}
+      <section class="panel panel--quiet" aria-labelledby="origin-heading">
+        <p class="eyebrow">Reschedule history</p>
+        <h3 id="origin-heading">This block replaced a missed block</h3>
+        <p class="panel__text">
+          Rescheduled from
+          <a class="text-link" href="{% url 'planner:session_detail' previous_block.pk %}">
+            {{ previous_block.title }} on {{ previous_block.date|date:"j M Y" }}
+          </a>
+          ({{ previous_block.time_label }}). The original is kept as history.
+        </p>
+        {% if session.reschedule_note %}
+          <p class="inline-note">Reason recorded: {{ session.reschedule_note }}</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if history %}
+      <section class="panel panel--quiet" aria-labelledby="history-heading">
+        <p class="eyebrow">History</p>
+        <h3 id="history-heading">Replacement created from this block</h3>
+        <ul class="aside-list">
+          {% for replacement in history %}
+            <li class="aside-list__item">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div>
+                <p class="aside-list__title">
+                  <a class="text-link" href="{% url 'planner:session_detail' replacement.pk %}">{{ replacement.title }}</a>
+                </p>
+                <p class="aside-list__meta">
+                  {{ replacement.date|date:"D j M Y" }} · {{ replacement.time_label }} ·
+                  {{ replacement.status_label }}
+                </p>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel" aria-labelledby="actions-heading">
+      <p class="eyebrow">Actions</p>
+      <h3 id="actions-heading">Update this block</h3>
+
+      <div class="action-stack">
+        {% if session.status == "planned" %}
+          <form method="post" action="{% url 'planner:session_complete' session.pk %}">
+            {% csrf_token %}
+            <button class="btn btn--primary btn--block" type="submit">
+              {% include "partials/icon.html" with name="check" %}
+              Mark complete
+            </button>
+          </form>
+          <form method="post" action="{% url 'planner:session_miss' session.pk %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--block" type="submit">
+              {% include "partials/icon.html" with name="warning" %}
+              Mark missed
+            </button>
+          </form>
+          <form method="post" action="{% url 'planner:session_cancel' session.pk %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--block" type="submit">
+              {% include "partials/icon.html" with name="close" %}
+              Cancel block
+            </button>
+          </form>
+          <a class="btn btn--ghost btn--block" href="{% url 'planner:session_update' session.pk %}">
+            {% include "partials/icon.html" with name="edit" %}
+            Edit details
+          </a>
+        {% elif session.status == "missed" %}
+          <a class="btn btn--primary btn--block" href="{% url 'planner:session_reschedule' session.pk %}">
+            {% include "partials/icon.html" with name="calendar" %}
+            Review reschedule options
+          </a>
+          {% if session.can_reopen %}
+            <form method="post" action="{% url 'planner:session_reopen' session.pk %}">
+              {% csrf_token %}
+              <button class="btn btn--ghost btn--block" type="submit">
+                {% include "partials/icon.html" with name="refresh" %}
+                Reopen as planned
+              </button>
+            </form>
+          {% endif %}
+        {% elif session.status == "rescheduled" %}
+          <p class="panel__text">
+            This block was replaced by an approved reschedule. It is kept as history
+            and cannot be edited or reopened.
+          </p>
+          {% if history %}
+            <a class="btn btn--ghost btn--block" href="{% url 'planner:session_detail' history.0.pk %}">
+              {% include "partials/icon.html" with name="arrow-right" %}
+              Open replacement
+            </a>
+          {% endif %}
+        {% else %}
+          {% if session.can_reopen %}
+            <form method="post" action="{% url 'planner:session_reopen' session.pk %}">
+              {% csrf_token %}
+              <button class="btn btn--ghost btn--block" type="submit">
+                {% include "partials/icon.html" with name="refresh" %}
+                Reopen as planned
+              </button>
+            </form>
+          {% endif %}
+          <p class="panel__text">
+            This block is kept as history. Reopen it only if you plan to study in
+            this slot again.
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="danger-zone">
+        <p class="eyebrow">Delete</p>
+        <p>Remove this block permanently. Rescheduled copies stay in your planner.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'planner:session_delete' session.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete block
+        </a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

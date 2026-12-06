@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Session{% else %}Add Session{% endif %}{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Session{% else %}Add Session{% endif %}{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'academics:timetable' %}">My Timetable</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}Edit session{% else %}Add session{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Manual entry</p>
+    <h2>{% if is_edit %}Adjust this weekly session{% else %}Add a weekly session{% endif %}</h2>
+    <p class="page-head__lead">
+      Sessions must fit between 07:00 and 20:00, Monday to Friday. The timetable
+      rejects any session that overlaps another one.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="session-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Session details</p>
+        <h3 id="session-form-heading">{% if is_edit %}{{ session.course.code }} · {{ session.get_day_display }}{% else %}New session{% endif %}</h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.course %}
+        {% include "partials/form_field.html" with field=form.venue %}
+        {% include "partials/form_field.html" with field=form.day %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.start_time %}
+        {% include "partials/form_field.html" with field=form.end_time %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.notes %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Add session{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% url 'academics:timetable' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Guidance</p>
+    <h3>Before you save</h3>
+    <ul class="rules-list">
+      <li>A two-hour session is stored as one record and shown as one continuous block.</li>
+      <li>Times use the 24-hour clock, for example <code>14:00</code>.</li>
+      <li>Overlaps are blocked here. If two classes genuinely clash, adjust the time or use the Excel import preview to see the conflict.</li>
+      <li>Need a new course or room? Add it from the <a class="text-link" href="{% url 'academics:course_list' %}">Courses</a> or <a class="text-link" href="{% url 'academics:venue_list' %}">Venues</a> page.</li>
+    </ul>
+
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this session from the timetable. The course record is kept.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'academics:session_delete' session.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete session
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

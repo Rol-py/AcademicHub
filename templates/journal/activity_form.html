@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Activity{% else %}Record Activity{% endif %}{% endblock %}
+{% block eyebrow %}Experience journal{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Activity{% else %}Record Activity{% endif %}{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:activity_list' %}">Experience Journal</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  {% if is_edit %}
+    <a href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+    <span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <span aria-current="page">Edit</span>
+  {% else %}
+    <span aria-current="page">Record activity</span>
+  {% endif %}
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Update the activity{% else %}A lecture, session, event or task{% endif %}</p>
+    <h2>{% if is_edit %}Adjust “{{ activity.title }}”{% else %}Record what is planned{% endif %}</h2>
+    <p class="page-head__lead">
+      Add the activity first. Marking it completed and reflecting on it are
+      handled separately on the activity page.
+    </p>
+  </div>
+</div>
+
+{% if source_label %}
+  <div class="alert alert--info" role="status">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="info" %}</span>
+    <div class="alert__text">
+      <p>Prefilled from {{ source_label }}. You can change any field before saving.</p>
+    </div>
+  </div>
+{% endif %}
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="activity-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Activity details</p>
+        <h3 id="activity-form-heading">{% if is_edit %}{{ activity.type_label }}{% else %}New activity{% endif %}</h3>
+      </div>
+      <span class="tag">{% if is_edit %}{{ activity.status_label }}{% else %}Planned{% endif %}</span>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {{ form.timetable_session }}
+      {{ form.academic_event }}
+      {{ form.study_session }}
+
+      {% include "partials/form_field.html" with field=form.title %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.activity_type %}
+        {% include "partials/form_field.html" with field=form.course %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.date %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.start_time %}
+        {% include "partials/form_field.html" with field=form.end_time %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.location %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Save activity{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% if is_edit %}{{ activity.get_absolute_url }}{% else %}{% url 'journal:activity_list' %}{% endif %}">Cancel</a>
+        {% if is_edit and activity.status != "rescheduled" %}
+          <a class="btn btn--danger btn--small" href="{% url 'journal:activity_delete' activity.pk %}">
+            {% include "partials/icon.html" with name="trash" %}
+            Delete
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">What belongs here</p>
+    <h3>Activities worth remembering</h3>
+    <ul class="rules-list">
+      <li>Lectures, practicals and study sessions.</li>
+      <li>Group discussions, meetings and university events.</li>
+      <li>Assignments and personal tasks.</li>
+    </ul>
+    <p class="panel__text">
+      The journal records outcomes, not grades. Leaving the times blank makes the
+      activity an all-day entry.
+    </p>
+    <p class="panel__text">
+      Activities created from the calendar or study planner keep a link back to
+      the original record.
+    </p>
+  </aside>
+</div>
+{% endblock %}

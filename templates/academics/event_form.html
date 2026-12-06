@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Event{% else %}Add Event{% endif %}{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Event{% else %}Add Event{% endif %}{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'academics:calendar' %}">Academic Calendar</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}{{ event.title }}{% else %}Add event{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Calendar entry</p>
+    <h2>{% if is_edit %}Update this event{% else %}Add an academic event{% endif %}</h2>
+    <p class="page-head__lead">
+      Record tests, CATs, assignments, examinations and deadlines. Times are
+      optional, so all-day deadlines work too.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="event-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Event details</p>
+        <h3 id="event-form-heading">{% if is_edit %}{{ event.title }}{% else %}New event{% endif %}</h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/form_field.html" with field=form.title %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.event_type %}
+        {% include "partials/form_field.html" with field=form.course %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.date %}
+        {% include "partials/form_field.html" with field=form.location %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.start_time %}
+        {% include "partials/form_field.html" with field=form.end_time %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.notes %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Add event{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% url 'academics:calendar' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Event types</p>
+    <h3>What belongs here?</h3>
+    <ul class="rules-list">
+      <li><strong>CAT</strong> — continuous assessment test.</li>
+      <li><strong>Test</strong> — class test or quiz.</li>
+      <li><strong>Assignment</strong> — submission or coursework hand-in.</li>
+      <li><strong>Examination</strong> — end-of-semester exam.</li>
+      <li><strong>Deadline</strong> — any other hard date, such as project submission.</li>
+    </ul>
+    <p class="panel__text">
+      Link an event to a course so it appears with the right code on the calendar.
+      These events are ready for the future study planner and notification
+      features.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this event from the calendar.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'academics:event_delete' event.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete event
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

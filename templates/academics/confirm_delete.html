@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Delete{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}Confirm Delete{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ title }}</span>
+</nav>
+
+<section class="panel confirm-panel" aria-labelledby="confirm-title">
+  <span class="confirm-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="trash" %}</span>
+  <p class="eyebrow">This action cannot be undone</p>
+  <h2 id="confirm-title">{{ title }}</h2>
+  <p class="confirm-panel__message">{{ message }}</p>
+
+  <div class="confirm-panel__object">
+    <span class="tag">Selected record</span>
+    <p>{{ object }}</p>
+  </div>
+
+  <form method="post" class="form-actions">
+    {% csrf_token %}
+    <button class="btn btn--danger" type="submit">
+      {% include "partials/icon.html" with name="trash" %}
+      Yes, delete
+    </button>
+    <a class="btn btn--ghost" href="{% url cancel_url %}">Keep it</a>
+  </form>
+</section>
+{% endblock %}

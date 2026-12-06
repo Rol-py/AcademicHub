@@ -1,0 +1,857 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}Workspace overview{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+  <section class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome__copy">
+      <p class="eyebrow">{{ today|date:"l, j F Y" }}</p>
+      <h2 class="welcome__title" id="welcome-title">{{ greeting }}, {{ display_name }}<span class="welcome__accent">.</span></h2>
+      <p class="welcome__lead">
+        Your academic workspace is live. Keep your timetable and calendar honest,
+        plan focused study blocks, and record what actually happened — including
+        the class-representative duties you are carrying.
+      </p>
+      <div class="welcome__actions">
+        <a class="btn btn--ghost btn--small" href="{% url 'planner:week' %}">
+          {% include "partials/icon.html" with name="planner" %}
+          Study planner
+        </a>
+        <a class="btn btn--ghost btn--small" href="{% url 'journal:notebook_list' %}">
+          {% include "partials/icon.html" with name="notebook" %}
+          CR notebook
+        </a>
+        <a class="btn btn--ghost btn--small" href="{% url 'journal:activity_list' %}">
+          {% include "partials/icon.html" with name="journal" %}
+          Experience journal
+        </a>
+        <a class="btn btn--ghost btn--small" href="{% url 'academics:calendar' %}">
+          {% include "partials/icon.html" with name="calendar" %}
+          Academic calendar
+        </a>
+      </div>
+    </div>
+    <div class="welcome__meta">
+      {% if has_timetable %}
+        <span class="pill pill--success"><span class="status-dot" aria-hidden="true"></span> Timetable connected</span>
+      {% else %}
+        <span class="pill pill--quiet"><span class="status-dot status-dot--quiet" aria-hidden="true"></span> Timetable not imported</span>
+      {% endif %}
+      {% if study_has_blocks %}
+        <span class="pill pill--success"><span class="status-dot" aria-hidden="true"></span> Study planner active</span>
+      {% else %}
+        <span class="pill pill--quiet"><span class="status-dot status-dot--quiet" aria-hidden="true"></span> No study blocks yet</span>
+      {% endif %}
+      {% if journal.cr_open_count %}
+        <span class="pill pill--success"><span class="status-dot" aria-hidden="true"></span> {{ journal.cr_open_count }} open CR dut{{ journal.cr_open_count|pluralize:"y,ies" }}</span>
+      {% else %}
+        <span class="pill pill--quiet"><span class="status-dot status-dot--quiet" aria-hidden="true"></span> CR notebook empty</span>
+      {% endif %}
+      <span class="pill pill--quiet">{{ session_count }} session{{ session_count|pluralize }} this week</span>
+    </div>
+  </section>
+
+  <section class="capture-panel capture-panel--dashboard" aria-labelledby="dashboard-capture-heading">
+    <div class="capture-panel__head">
+      <span class="capture-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="capture" %}</span>
+      <div>
+        <p class="eyebrow">Quick capture</p>
+        <h3 id="dashboard-capture-heading">Write it down before you lose it</h3>
+      </div>
+      <a class="text-link capture-panel__link" href="{% url 'journal:capture_list' %}">
+        Open inbox{% if journal.capture_inbox_count %} · {{ journal.capture_inbox_count }}{% endif %}
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </a>
+    </div>
+    <form class="capture-panel__form" method="post" action="{% url 'journal:capture_quick' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard:home' %}">
+      <label class="visually-hidden" for="dashboard-capture-content">Capture</label>
+      <textarea class="input capture-panel__input" id="dashboard-capture-content" name="content" rows="2" required placeholder="An idea, reminder, academic note or task for later…"></textarea>
+      <div class="capture-panel__foot">
+        <label class="capture-panel__type">
+          <span class="toolbar__label">Type</span>
+          <select class="input input--select" name="category">
+            {% for value, label in capture_form.fields.category.choices %}
+              <option value="{{ value }}"{% if value == "idea" %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="btn btn--primary btn--small" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          Capture
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="glance-heading">
+    <div class="section-head">
+      <h3 id="glance-heading">Today at a glance</h3>
+      <p class="section-head__note">Live from your timetable and calendar</p>
+    </div>
+
+    <div class="stat-grid">
+      <a class="stat-card stat-card--link" href="{% url 'academics:timetable' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="timetable" %}</span>
+          <span class="tag">Today</span>
+        </div>
+        <p class="stat-card__label">Lectures today</p>
+        <p class="stat-card__value">{{ lectures_today }}</p>
+        <p class="stat-card__note">
+          {% if first_today %}
+            First at {{ first_today.start_time|time:"H:i" }} · {{ first_today.course.code }}
+          {% else %}
+            No classes scheduled today.
+          {% endif %}
+        </p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'academics:timetable' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+          <span class="tag">Weekly</span>
+        </div>
+        <p class="stat-card__label">Class hours</p>
+        <p class="stat-card__value">{{ weekly_hours }}</p>
+        <p class="stat-card__note">Across {{ session_count }} timetable session{{ session_count|pluralize }}.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'academics:course_list' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="book" %}</span>
+          <span class="tag">Courses</span>
+        </div>
+        <p class="stat-card__label">Active courses</p>
+        <p class="stat-card__value">{{ course_count }}</p>
+        <p class="stat-card__note">{{ lecturer_course_count }} with a lecturer assigned.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'academics:calendar' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="calendar" %}</span>
+          <span class="tag">14 days</span>
+        </div>
+        <p class="stat-card__label">Upcoming deadlines</p>
+        <p class="stat-card__value">{{ deadline_count }}</p>
+        <p class="stat-card__note">
+          {% if next_deadline %}
+            Next: {{ next_deadline.title|truncatechars:34 }} on {{ next_deadline.date|date:"j M" }}.
+          {% else %}
+            Nothing due in the next two weeks.
+          {% endif %}
+        </p>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="tasks-glance-heading">
+    <div class="section-head">
+      <h3 id="tasks-glance-heading">Tasks and projects</h3>
+      <p class="section-head__note">What has to be done, and what is late</p>
+    </div>
+
+    <div class="stat-grid">
+      <a class="stat-card stat-card--link" href="{% url 'tasks:home' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="tasks" %}</span>
+          <span class="tag">Open</span>
+        </div>
+        <p class="stat-card__label">Open tasks</p>
+        <p class="stat-card__value">{{ task_summary.open }}</p>
+        <p class="stat-card__note">{{ task_summary.in_progress }} in progress · {{ task_summary.not_started }} not started.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'tasks:home' %}?due=overdue">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+          <span class="tag">Late</span>
+        </div>
+        <p class="stat-card__label">Overdue</p>
+        <p class="stat-card__value">{{ task_summary.overdue }}</p>
+        <p class="stat-card__note">
+          {% if task_summary.overdue %}Past the deadline and still open.{% else %}Nothing is overdue.{% endif %}
+        </p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'tasks:home' %}?due=today">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+          <span class="tag">Today</span>
+        </div>
+        <p class="stat-card__label">Due today</p>
+        <p class="stat-card__value">{{ task_summary.due_today }}</p>
+        <p class="stat-card__note">{{ task_summary.due_soon }} more due in the next 7 days.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'tasks:home' %}?status=completed">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+          <span class="tag">Done</span>
+        </div>
+        <p class="stat-card__label">Completed</p>
+        <p class="stat-card__value">{{ task_summary.completed }}</p>
+        <p class="stat-card__note">{{ task_summary.completed_this_week }} finished this week.</p>
+      </a>
+    </div>
+
+    {% if task_attention %}
+      <div class="panel panel--quiet">
+        <div class="panel__head">
+          <div>
+            <p class="eyebrow">Needs attention</p>
+            <h4>Overdue and due soon</h4>
+          </div>
+          <a class="text-link" href="{% url 'tasks:home' %}">All tasks</a>
+        </div>
+        <ul class="deadline-list">
+          {% for task in task_attention %}
+            <li class="deadline-list__item">
+              <span class="deadline-list__date">{{ task.deadline|date:"j M" }}</span>
+              <span class="deadline-list__body">
+                <a href="{{ task.get_absolute_url }}">{{ task.title }}</a>
+                <span class="deadline-list__meta">
+                  <span class="priority priority--{{ task.priority_css }}">{{ task.priority_label }}</span>
+                  {% if task.project %}· {{ task.project.name }}{% endif %}
+                  {% if task.course %}· {{ task.course.code }}{% endif %}
+                </span>
+              </span>
+              {% if task.due_state %}
+                <span class="follow-up-chip follow-up-chip--{{ task.due_state }}">{{ task.deadline_label }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="study-glance-heading">
+    <div class="section-head">
+      <h3 id="study-glance-heading">Study planner</h3>
+      <p class="section-head__note">Planned time, completed time and what needs attention</p>
+    </div>
+
+    <div class="stat-grid">
+      <a class="stat-card stat-card--link" href="{% url 'planner:week' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="planner" %}</span>
+          <span class="tag">This week</span>
+        </div>
+        <p class="stat-card__label">Planned study</p>
+        <p class="stat-card__value">{{ study_week.planned_hours|floatformat:"-1" }}<span class="stat-card__unit">h</span></p>
+        <p class="stat-card__note">{{ study_week.planned_sessions }} committed block{{ study_week.planned_sessions|pluralize }} this week.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'planner:week' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+          <span class="tag">Done</span>
+        </div>
+        <p class="stat-card__label">Completed study</p>
+        <p class="stat-card__value">{{ study_week.completed_hours|floatformat:"-1" }}<span class="stat-card__unit">h</span></p>
+        <p class="stat-card__note">{{ study_week.completion_percent }}% of committed time. This is time, not mastery.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'planner:day' today|date:'Y-m-d' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+          <span class="tag">Today</span>
+        </div>
+        <p class="stat-card__label">Study blocks today</p>
+        <p class="stat-card__value">{{ study_today_count }}</p>
+        <p class="stat-card__note">
+          {% if study_today_count %}
+            {{ study_today_hours|floatformat:"-1" }} h set aside today.
+          {% else %}
+            Nothing planned for today.
+          {% endif %}
+        </p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'planner:week' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+          <span class="tag">History</span>
+        </div>
+        <p class="stat-card__label">Missed blocks</p>
+        <p class="stat-card__value">{{ study_missed_count }}</p>
+        <p class="stat-card__note">
+          {% if study_missed_count %}
+            Kept in history. Open one to review reschedule options.
+          {% else %}
+            Nothing missed. Keep the plan realistic.
+          {% endif %}
+        </p>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="journal-glance-heading">
+    <div class="section-head">
+      <h3 id="journal-glance-heading">Journal and class duties</h3>
+      <p class="section-head__note">What happened, what you noted down and what still needs you</p>
+    </div>
+
+    <div class="stat-grid">
+      <a class="stat-card stat-card--link" href="{% url 'journal:activity_list' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="journal" %}</span>
+          <span class="tag">Outcomes</span>
+        </div>
+        <p class="stat-card__label">Activities recorded</p>
+        <p class="stat-card__value">{{ journal.activity_total }}</p>
+        <p class="stat-card__note">{{ journal.activity_completed_count }} completed · {{ journal.activity_missed_count }} missed.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'journal:activity_list' %}?reflection=with">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="sparkle" %}</span>
+          <span class="tag">Reflection</span>
+        </div>
+        <p class="stat-card__label">Experiences reflected on</p>
+        <p class="stat-card__value">{{ journal.activity_reflection_count }}</p>
+        <p class="stat-card__note">
+          {% if journal.has_reflections %}
+            Completing and reflecting stay separate.
+          {% else %}
+            Reflection is optional, never required.
+          {% endif %}
+        </p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'journal:notebook_list' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="notebook" %}</span>
+          <span class="tag">CR duties</span>
+        </div>
+        <p class="stat-card__label">Open CR records</p>
+        <p class="stat-card__value">{{ journal.cr_open_count }}</p>
+        <p class="stat-card__note">
+          {% if journal.cr_overdue_count %}
+            {{ journal.cr_overdue_count }} overdue follow-up{{ journal.cr_overdue_count|pluralize }}.
+          {% elif journal.cr_due_count %}
+            {{ journal.cr_due_count }} due in the next fortnight.
+          {% else %}
+            Nothing overdue right now.
+          {% endif %}
+        </p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'journal:capture_list' %}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="capture" %}</span>
+          <span class="tag">Inbox</span>
+        </div>
+        <p class="stat-card__label">Unsorted captures</p>
+        <p class="stat-card__value">{{ journal.capture_inbox_count }}</p>
+        <p class="stat-card__note">
+          {% if journal.capture_inbox_count %}
+            Sort them when you have a moment.
+          {% else %}
+            The capture inbox is clear.
+          {% endif %}
+        </p>
+      </a>
+    </div>
+  </section>
+
+  <div class="split-grid">
+    <section class="panel" aria-labelledby="next-up-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Coming events</p>
+          <h3 id="next-up-heading">Lectures to track</h3>
+        </div>
+        <span class="tag">{{ lecture_pending_count }} need an outcome</span>
+      </div>
+
+      <p class="panel__lede">
+        Mark a lecture as attended, missed or cancelled. Every outcome is added
+        to your daily activities and counted in analytics.
+      </p>
+
+      {% if lecture_rows %}
+        <ul class="lecture-list lecture-list--tracked">
+          {% for item in lecture_rows %}
+            <li class="lecture-list__item">
+              <span class="lecture-list__date">
+                <span class="lecture-list__day">{{ item.date|date:"D" }}</span>
+                <span class="lecture-list__num">{{ item.date|date:"j M" }}</span>
+              </span>
+              <span class="lecture-list__bar" style="--course-colour: {{ item.session.course.colour }};" aria-hidden="true"></span>
+              <div class="lecture-list__body">
+                <span class="lecture-list__top">
+                  <span class="lecture-list__code">{{ item.session.course.code }}</span>
+                  {% if item.is_now %}<span class="pill pill--success">Live now</span>{% elif item.is_today %}<span class="tag">Today</span>{% endif %}
+                  <span class="state state--{{ item.status }}"><span class="state__dot" aria-hidden="true"></span>{{ item.status_label }}</span>
+                </span>
+                <a class="lecture-list__title" href="{{ item.activity.get_absolute_url }}">{{ item.session.course.name }}</a>
+                <span class="lecture-list__meta">
+                  {{ item.session.time_label }} · {{ item.session.venue.name }}{% if item.session.course.lecturer %} · {{ item.session.course.lecturer.name }}{% endif %}
+                </span>
+                <div class="row-actions lecture-actions">
+                  {% if item.is_open %}
+                    <form method="post" action="{% url 'journal:activity_status' item.activity.pk 'completed' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'dashboard:home' %}">
+                      <button class="btn btn--primary btn--small" type="submit">
+                        {% include "partials/icon.html" with name="check" %}
+                        Attended
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'journal:activity_status' item.activity.pk 'missed' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'dashboard:home' %}">
+                      <button class="btn btn--ghost btn--small" type="submit">
+                        {% include "partials/icon.html" with name="warning" %}
+                        Missed
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'journal:activity_status' item.activity.pk 'cancelled' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'dashboard:home' %}">
+                      <button class="btn btn--ghost btn--small" type="submit">
+                        {% include "partials/icon.html" with name="close" %}
+                        Cancelled
+                      </button>
+                    </form>
+                  {% elif item.status == "rescheduled" %}
+                    <span class="table-note">Rescheduled to {{ item.activity.rescheduled_to|date:"j M" }}</span>
+                    <a class="text-link" href="{{ item.activity.get_absolute_url }}">Open record</a>
+                  {% else %}
+                    <form method="post" action="{% url 'journal:activity_status' item.activity.pk 'planned' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'dashboard:home' %}">
+                      <button class="btn btn--ghost btn--small" type="submit">
+                        {% include "partials/icon.html" with name="refresh" %}
+                        Reopen
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="text-link panel__link" href="{% url 'journal:activity_list' %}?type=lecture">
+          See all lecture activities
+          {% include "partials/icon.html" with name="arrow-right" %}
+        </a>
+      {% else %}
+        <div class="empty-state">
+          <div class="orbit" aria-hidden="true">
+            <span class="orbit__ring"></span>
+            <span class="orbit__core">{% include "partials/icon.html" with name="timetable" %}</span>
+          </div>
+          <h4>No lectures yet</h4>
+          <p>Import your timetable workbook or add sessions manually, and your next commitments will appear here.</p>
+          <a class="btn btn--primary btn--small" href="{% url 'academics:import_upload' %}">
+            {% include "partials/icon.html" with name="upload" %}
+            Import Excel
+          </a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="deadlines-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Calendar</p>
+          <h3 id="deadlines-heading">Next deadlines</h3>
+        </div>
+        <a class="text-link" href="{% url 'academics:calendar' %}">View calendar</a>
+      </div>
+
+      {% if deadlines %}
+        <ul class="deadline-list">
+          {% for event in deadlines %}
+            <li class="deadline-list__item">
+              <span class="deadline-list__date">
+                <span>{{ event.date|date:"j" }}</span>
+                <small>{{ event.date|date:"M" }}</small>
+              </span>
+              <span class="deadline-list__body">
+                <span class="event-type event-type--{{ event.event_type }}">{{ event.type_label }}</span>
+                <a class="deadline-list__title" href="{% url 'academics:event_update' event.pk %}">{{ event.title }}</a>
+                <span class="deadline-list__meta">
+                  {{ event.date|date:"D, j M" }} · {{ event.time_label }}{% if event.course %} · {{ event.course.code }}{% endif %}
+                </span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="text-link panel__link" href="{% url 'academics:event_create' %}">
+          {% include "partials/icon.html" with name="plus" %}
+          Add another event
+        </a>
+      {% else %}
+        <div class="empty-state empty-state--compact">
+          <div class="orbit orbit--small" aria-hidden="true">
+            <span class="orbit__ring"></span>
+            <span class="orbit__core">{% include "partials/icon.html" with name="calendar" %}</span>
+          </div>
+          <h4>No upcoming deadlines</h4>
+          <p>Add CATs, tests, assignments, exams and deadlines to keep the calendar honest.</p>
+          <a class="btn btn--primary btn--small" href="{% url 'academics:event_create' %}">Add event</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="split-grid">
+    <section class="panel" aria-labelledby="study-next-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Study plan</p>
+          <h3 id="study-next-heading">Today and next up</h3>
+        </div>
+        <a class="text-link" href="{% url 'planner:week' %}">Open planner</a>
+      </div>
+
+      {% if study_today or study_upcoming %}
+        <div class="study-dashboard">
+          {% if study_today %}
+            <p class="study-dashboard__label">Today</p>
+            <ul class="study-dashboard__list">
+              {% for row in study_today %}
+                <li class="study-dashboard__item">
+                  <span class="study-dashboard__time">{{ row.session.time_label }}</span>
+                  <span class="study-dashboard__body">
+                    <a class="study-dashboard__title" href="{% url 'planner:session_detail' row.session.pk %}">{{ row.session.title }}</a>
+                    <span class="study-dashboard__meta">
+                      <span class="course-code">
+                        <span class="course-dot" style="--course-colour: {{ row.session.course.colour }};" aria-hidden="true"></span>
+                        {{ row.session.course.code }}
+                      </span>
+                      · {{ row.session.status_label }}
+                      {% if row.conflicts %} · <span class="text-warning">Conflict</span>{% endif %}
+                    </span>
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if study_upcoming %}
+            <p class="study-dashboard__label">Next 7 days</p>
+            <ul class="study-dashboard__list">
+              {% for row in study_upcoming %}
+                <li class="study-dashboard__item">
+                  <span class="study-dashboard__date">{{ row.session.date|date:"D j M" }}</span>
+                  <span class="study-dashboard__body">
+                    <a class="study-dashboard__title" href="{% url 'planner:session_detail' row.session.pk %}">{{ row.session.title }}</a>
+                    <span class="study-dashboard__meta">
+                      {{ row.session.time_label }} · {{ row.session.course.code }}
+                      {% if row.conflicts %} · <span class="text-warning">Conflict</span>{% endif %}
+                    </span>
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="orbit" aria-hidden="true">
+            <span class="orbit__ring"></span>
+            <span class="orbit__core">{% include "partials/icon.html" with name="planner" %}</span>
+          </div>
+          <h4>No study blocks planned</h4>
+          <p>Set aside a focused block around your lectures. Conflicts are checked before saving.</p>
+          <a class="btn btn--primary btn--small" href="{% url 'planner:session_create' %}">
+            {% include "partials/icon.html" with name="plus" %}
+            Plan study
+          </a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="study-workload-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Workload</p>
+          <h3 id="study-workload-heading">Study time by course</h3>
+        </div>
+        <span class="tag">Next 7 days</span>
+      </div>
+
+      {% if study_workload %}
+        <ul class="workload-list">
+          {% for row in study_workload %}
+            <li class="workload-item">
+              <div class="workload-item__top">
+                <span class="course-code">
+                  <span class="course-dot" style="--course-colour: {{ row.course.colour }};" aria-hidden="true"></span>
+                  {{ row.course.code }}
+                </span>
+                <span class="workload-item__hours">{{ row.planned_hours|floatformat:"-1" }} h</span>
+              </div>
+              <div class="workload-bar" role="img" aria-label="{{ row.course.code }}: {{ row.planned_hours|floatformat:'-1' }} planned hours">
+                <span style="width: {{ row.bar_percent }}%; --course-colour: {{ row.course.colour }};"></span>
+              </div>
+              <p class="table-note">{{ row.session_count }} block{{ row.session_count|pluralize }} planned.</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state empty-state--compact">
+          <div class="orbit orbit--small" aria-hidden="true">
+            <span class="orbit__ring"></span>
+            <span class="orbit__core">{% include "partials/icon.html" with name="analytics" %}</span>
+          </div>
+          <h4>No upcoming workload</h4>
+          <p>Plan a block in the next week and the course split appears here.</p>
+          <a class="btn btn--primary btn--small" href="{% url 'planner:session_create' %}">Plan study</a>
+        </div>
+      {% endif %}
+
+      {% if study_missed %}
+        <div class="missed-list">
+          <p class="eyebrow">Needs attention</p>
+          <ul class="aside-list">
+            {% for block in study_missed %}
+              <li class="aside-list__item">
+                <span class="status-dot" aria-hidden="true"></span>
+                <div>
+                  <p class="aside-list__title">
+                    <a class="text-link" href="{% url 'planner:session_reschedule' block.pk %}">{{ block.title }}</a>
+                  </p>
+                  <p class="aside-list__meta">{{ block.course.code }} · {{ block.date|date:"D j M" }} · {{ block.time_label }}</p>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="split-grid">
+    <section class="panel" aria-labelledby="cr-followups-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">CR notebook</p>
+          <h3 id="cr-followups-heading">Follow-ups that need you</h3>
+        </div>
+        <a class="text-link" href="{% url 'journal:notebook_list' %}">All records</a>
+      </div>
+
+      {% if journal.cr_follow_ups %}
+        <ul class="aside-list">
+          {% for note in journal.cr_follow_ups %}
+            <li class="aside-list__item">
+              <span class="priority priority--{{ note.priority }}" aria-hidden="true">{{ note.priority_label|slice:":1" }}</span>
+              <div>
+                <p class="aside-list__title">
+                  <a class="text-link" href="{{ note.get_absolute_url }}">{{ note.title }}</a>
+                </p>
+                <p class="aside-list__meta">
+                  {{ note.follow_up_label }}
+                  {% if note.course %} · {{ note.course.code }}{% endif %}
+                  {% if note.is_overdue %} · <span class="text-warning">Overdue</span>{% elif note.is_due_today %} · <span class="text-warning">Today</span>{% endif %}
+                </p>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="text-link panel__link" href="{% url 'journal:notebook_create' %}">
+          {% include "partials/icon.html" with name="plus" %}
+          Add a CR record
+        </a>
+      {% else %}
+        <div class="empty-state empty-state--compact">
+          <div class="orbit orbit--small" aria-hidden="true">
+            <span class="orbit__ring"></span>
+            <span class="orbit__core">{% include "partials/icon.html" with name="notebook" %}</span>
+          </div>
+          <h4>No follow-ups due</h4>
+          <p>Lecturer instructions, class announcements and pending issues appear here as their follow-up dates approach.</p>
+          <a class="btn btn--primary btn--small" href="{% url 'journal:notebook_create' %}">Add a CR record</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="journal-next-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Experience journal</p>
+          <h3 id="journal-next-heading">Today and what happened</h3>
+        </div>
+        <a class="text-link" href="{% url 'journal:activity_list' %}">Open journal</a>
+      </div>
+
+      {% if journal.activity_today or journal.activity_attention or journal.recent_reflections %}
+        <div class="study-dashboard">
+          {% if journal.activity_today %}
+            <p class="study-dashboard__label">Today</p>
+            <ul class="study-dashboard__list">
+              {% for activity in journal.activity_today %}
+                <li class="study-dashboard__item">
+                  <span class="study-dashboard__time">{{ activity.time_label }}</span>
+                  <span class="study-dashboard__body">
+                    <a class="study-dashboard__title" href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+                    <span class="study-dashboard__meta">
+                      <span class="state state--{{ activity.status }}"><span class="state__dot" aria-hidden="true"></span>{{ activity.status_label }}</span>
+                      · {{ activity.type_label }}
+                    </span>
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if journal.activity_attention %}
+            <p class="study-dashboard__label">History to review</p>
+            <ul class="study-dashboard__list">
+              {% for activity in journal.activity_attention %}
+                <li class="study-dashboard__item">
+                  <span class="study-dashboard__date">{{ activity.date|date:"D j M" }}</span>
+                  <span class="study-dashboard__body">
+                    <a class="study-dashboard__title" href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+                    <span class="study-dashboard__meta">
+                      {{ activity.status_label }}{% if activity.rescheduled_to %} to {{ activity.rescheduled_to|date:"j M" }}{% endif %}
+                    </span>
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if journal.recent_reflections %}
+            <p class="study-dashboard__label">Recent reflections</p>
+            <ul class="study-dashboard__list">
+              {% for activity in journal.recent_reflections %}
+                <li class="study-dashboard__item">
+                  <span class="study-dashboard__date">{{ activity.date|date:"j M" }}</span>
+                  <span class="study-dashboard__body">
+                    <a class="study-dashboard__title" href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+                    <span class="study-dashboard__meta">{{ activity.reflection_count }} reflection answer{{ activity.reflection_count|pluralize }}</span>
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+        <a class="text-link panel__link" href="{% url 'journal:activity_create' %}">
+          {% include "partials/icon.html" with name="plus" %}
+          Record an activity
+        </a>
+      {% else %}
+        <div class="empty-state empty-state--compact">
+          <div class="orbit orbit--small" aria-hidden="true">
+            <span class="orbit__ring"></span>
+            <span class="orbit__core">{% include "partials/icon.html" with name="journal" %}</span>
+          </div>
+          <h4>Nothing recorded yet</h4>
+          <p>Record a lecture, study session or meeting, then mark the outcome and reflect if you want to.</p>
+          <a class="btn btn--primary btn--small" href="{% url 'journal:activity_create' %}">Record an activity</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="panel checklist-panel" aria-labelledby="checklist-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Workspace setup</p>
+        <h3 id="checklist-heading">Phase 4 checklist</h3>
+      </div>
+      <span class="pill pill--phase">Phase 4</span>
+    </div>
+    <ul class="checklist checklist--inline">
+      {% for item in checklist %}
+        <li class="checklist__item{% if item.done %} is-done{% endif %}">
+          <span class="checklist__icon" aria-hidden="true">
+            {% if item.done %}
+              {% include "partials/icon.html" with name="check" %}
+            {% else %}
+              {% include "partials/icon.html" with name="clock" %}
+            {% endif %}
+          </span>
+          <span class="checklist__label">{{ item.label }}</span>
+          <span class="checklist__state">{% if item.done %}Done{% else %}Next{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section aria-labelledby="lecture-summary-heading">
+    <div class="section-head">
+      <h3 id="lecture-summary-heading">Lecture sessions</h3>
+      <p class="section-head__note">This week's attendance · recorded with your daily activities</p>
+    </div>
+
+    <div class="stat-grid">
+      <a class="stat-card stat-card--link" href="{% url 'journal:activity_list' %}?type=lecture&amp;status=planned">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+          <span class="tag">Pending</span>
+        </div>
+        <p class="stat-card__label">Pending lectures</p>
+        <p class="stat-card__value">{{ lecture_week.pending }}</p>
+        <p class="stat-card__note">Still waiting for an outcome this week.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'journal:activity_list' %}?type=lecture&amp;status=completed">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+          <span class="tag">Attended</span>
+        </div>
+        <p class="stat-card__label">Attended lectures</p>
+        <p class="stat-card__value">{{ lecture_week.completed }}</p>
+        <p class="stat-card__note">{{ lecture_week.attendance_percent }}% of recorded lectures marked attended.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'journal:activity_list' %}?type=lecture&amp;status=missed">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+          <span class="tag">Missed</span>
+        </div>
+        <p class="stat-card__label">Missed lectures</p>
+        <p class="stat-card__value">{{ lecture_week.missed }}</p>
+        <p class="stat-card__note">Kept in your history, never quietly removed.</p>
+      </a>
+
+      <a class="stat-card stat-card--link" href="{% url 'journal:activity_list' %}?type=lecture&amp;status=cancelled">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="close" %}</span>
+          <span class="tag">Cancelled</span>
+        </div>
+        <p class="stat-card__label">Cancelled lectures</p>
+        <p class="stat-card__value">{{ lecture_week.cancelled }}</p>
+        <p class="stat-card__note">{{ lecture_week.tracked }} of {{ lecture_week.total }} recorded this week came from your timetable.</p>
+      </a>
+    </div>
+
+    {% if lecture_follow_up %}
+      <div class="panel panel--quiet">
+        <div class="panel__head">
+          <div>
+            <p class="eyebrow">Needs an outcome</p>
+            <h4>Pending lecture sessions</h4>
+          </div>
+          <a class="text-link" href="{% url 'journal:activity_list' %}?type=lecture">All lectures</a>
+        </div>
+        <ul class="aside-list">
+          {% for activity in lecture_follow_up %}
+            <li class="aside-list__item">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div>
+                <p class="aside-list__title">
+                  <a class="text-link" href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+                </p>
+                <p class="aside-list__meta">{{ activity.date|date:"D j M" }} · {{ activity.time_label }} · {{ activity.status_label }}</p>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Search{% endblock %}
+{% block eyebrow %}Workspace search{% endblock %}
+{% block page_title %}Search{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Search</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Find anything</p>
+    <h2>{% if query %}Results for “{{ query }}”{% else %}Search your workspace{% endif %}</h2>
+    <p class="page-head__lead">
+      Courses, timetable, calendar, study sessions, CR notebook, quick captures,
+      tasks, projects and the experience journal — searched together.
+    </p>
+  </div>
+</div>
+
+<form class="search-form" method="get" action="{% url 'dashboard:search' %}" role="search">
+  <label class="visually-hidden" for="global-search-input">Search</label>
+  <span class="search-form__icon" aria-hidden="true">{% include "partials/icon.html" with name="search" %}</span>
+  <input class="input search-form__input" id="global-search-input" type="search" name="q"
+         value="{{ query }}" placeholder="Course code, topic, venue, note…" autofocus>
+  <button class="btn btn--primary" type="submit">Search</button>
+</form>
+
+{% if query %}
+  <p class="search-summary">{{ total_results }} result{{ total_results|pluralize }} across {{ groups|length }} area{{ groups|length|pluralize }}.</p>
+
+  {% if total_results %}
+    <div class="search-results">
+      {% for group in groups %}
+        {% if group.results %}
+          <section class="panel search-group" aria-labelledby="group-{{ group.key }}">
+            <div class="panel__head">
+              <div class="search-group__title">
+                <span class="icon-tile">{% include "partials/icon.html" with name=group.icon %}</span>
+                <h3 id="group-{{ group.key }}">{{ group.label }}</h3>
+              </div>
+              <span class="tag">{{ group.total }} match{{ group.total|pluralize }}{% if group.truncated %} · showing {{ group.results|length }}{% endif %}</span>
+            </div>
+            <ul class="result-list">
+              {% for result in group.results %}
+                <li class="result-list__item">
+                  <a class="result-list__link" href="{{ result.url }}">
+                    <span class="result-list__title">{{ result.title }}</span>
+                    <span class="result-list__meta">{{ result.meta }}</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="panel">
+      <div class="empty-state">
+        <div class="orbit" aria-hidden="true">
+          <span class="orbit__ring"></span>
+          <span class="orbit__core">{% include "partials/icon.html" with name="search" %}</span>
+        </div>
+        <h4>No matches</h4>
+        <p>Nothing in your workspace matches “{{ query }}”. Try a course code, a topic or a venue.</p>
+      </div>
+    </section>
+  {% endif %}
+{% else %}
+  <section class="panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="search" %}</span>
+      </div>
+      <h4>Start typing</h4>
+      <p>Search across every part of your workspace in one place.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

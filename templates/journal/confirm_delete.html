@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Delete{% endblock %}
+{% block eyebrow %}CR notebook and journal{% endblock %}
+{% block page_title %}Confirm Delete{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ title }}</span>
+</nav>
+
+<section class="panel confirm-panel" aria-labelledby="confirm-title">
+  <span class="confirm-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="trash" %}</span>
+  <p class="eyebrow">This action cannot be undone</p>
+  <h2 id="confirm-title">{{ title }}</h2>
+  <p class="confirm-panel__message">{{ message }}</p>
+
+  <div class="confirm-panel__object">
+    <span class="tag">Selected record</span>
+    <p>{{ object }}</p>
+  </div>
+
+  {% if require_history_confirmation %}
+    <div class="alert alert--warning" role="alert">
+      <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+      <div class="alert__text">
+        <p>
+          This activity is marked missed or rescheduled. Missed and rescheduled
+          records are the part of your journal that shows what actually happened,
+          so deleting it removes real history.
+        </p>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" class="form-actions form-actions--stacked">
+    {% csrf_token %}
+    {% if require_history_confirmation %}
+      <label class="checkbox checkbox--warning">
+        <input type="checkbox" name="confirm_history" required>
+        <span>I understand this permanently removes a missed or rescheduled record from my history.</span>
+      </label>
+    {% endif %}
+    <div class="form-actions">
+      <button class="btn btn--danger" type="submit">
+        {% include "partials/icon.html" with name="trash" %}
+        Delete permanently
+      </button>
+      <a class="btn btn--ghost" href="{{ cancel_url }}">{{ cancel_label|default:"Cancel" }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

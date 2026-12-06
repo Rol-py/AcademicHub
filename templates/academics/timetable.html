@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}My Timetable{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}My Timetable{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Weekly schedule</p>
+    <h2>Your week, Monday to Friday</h2>
+    <p class="page-head__lead">
+      Classes run from 07:00 to 20:00. Multi-hour sessions appear as one continuous
+      block, and overlapping sessions sit side by side.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'academics:import_upload' %}">
+      {% include "partials/icon.html" with name="upload" %}
+      Import Excel
+    </a>
+    <a class="btn btn--ghost" href="{% url 'academics:session_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      Add session
+    </a>
+  </div>
+</div>
+
+<div class="toolbar">
+  <form class="toolbar__group" method="get" action="{% url 'academics:timetable' %}">
+    <label class="toolbar__label" for="course-filter">Filter by course</label>
+    <select class="input input--select toolbar__select" id="course-filter" name="course" data-auto-submit>
+      <option value="">All courses</option>
+      {% for course in courses %}
+        <option value="{{ course.pk }}"{% if selected_course and selected_course.pk == course.pk %} selected{% endif %}>{{ course.code }} — {{ course.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+    {% if selected_course %}
+      <a class="text-link toolbar__reset" href="{% url 'academics:timetable' %}">Clear filter</a>
+    {% endif %}
+  </form>
+
+  <div class="toolbar__meta">
+    <span class="pill pill--quiet">{{ session_count }} session{{ session_count|pluralize }}</span>
+    <span class="pill pill--quiet">{{ total_hours|floatformat:"-1" }} h / week</span>
+    <a class="text-link" href="{% url 'academics:sample_template' %}">
+      {% include "partials/icon.html" with name="download" %}
+      Sample Excel
+    </a>
+  </div>
+</div>
+
+{% if not has_any_sessions %}
+  <section class="onboarding panel" aria-labelledby="timetable-start">
+    <div class="onboarding__icon" aria-hidden="true">{% include "partials/icon.html" with name="timetable" %}</div>
+    <div class="onboarding__copy">
+      <p class="eyebrow">Start here</p>
+      <h3 id="timetable-start">Bring your timetable to life</h3>
+      <p>
+        Import your semester schedule from Excel, or add sessions one at a time.
+        The importer checks every row first and shows a preview — nothing is saved
+        until you confirm.
+      </p>
+      <div class="onboarding__actions">
+        <a class="btn btn--primary" href="{% url 'academics:import_upload' %}">
+          {% include "partials/icon.html" with name="upload" %}
+          Import .xlsx timetable
+        </a>
+        <a class="btn btn--ghost" href="{% url 'academics:session_create' %}">
+          {% include "partials/icon.html" with name="plus" %}
+          Add manually
+        </a>
+        <a class="text-link" href="{% url 'academics:sample_template' %}">
+          {% include "partials/icon.html" with name="download" %}
+          Download sample
+        </a>
+      </div>
+    </div>
+    <div class="onboarding__schema" aria-label="Required spreadsheet columns">
+      <p class="eyebrow">Required columns</p>
+      <div class="schema-row schema-row--head">
+        <span>course_code</span><span>day</span><span>venue</span><span>time</span>
+      </div>
+      <div class="schema-row"><span>EE321</span><span>Monday</span><span>Room 204</span><span>08:00-10:00</span></div>
+      <div class="schema-row"><span>EE311</span><span>Tuesday</span><span>Lab 2</span><span>10:00-12:00</span></div>
+    </div>
+  </section>
+{% else %}
+  <section class="timetable-card" aria-labelledby="grid-heading">
+    <div class="timetable-card__head">
+      <div>
+        <h3 id="grid-heading">Weekly timetable</h3>
+        <p>Click a session to edit it. Times use the 24-hour clock.</p>
+      </div>
+      <div class="timetable-legend" aria-label="Legend">
+        {% for day in days %}
+          {% if day.is_today %}<span class="pill pill--success"><span class="status-dot" aria-hidden="true"></span> Today is {{ day.label }}</span>{% endif %}
+        {% endfor %}
+        <span class="legend-item"><span class="legend-swatch" aria-hidden="true"></span> Session</span>
+      </div>
+    </div>
+
+    {% if selected_course and not session_count %}
+      <div class="inline-note">
+        No sessions match {{ selected_course.code }} in this view.
+        <a class="text-link" href="{% url 'academics:timetable' %}">Show all courses</a>
+      </div>
+    {% endif %}
+
+    <div class="timetable-scroll" tabindex="0" role="region" aria-label="Weekly timetable grid, scroll horizontally on small screens">
+      <div class="tt-grid" style="--hour-height: {{ px_per_hour }}px; --grid-height: {{ grid_height }}px;">
+        <div class="tt-header">
+          <div class="tt-corner"><span>Time</span></div>
+          {% for day in days %}
+            <div class="tt-dayhead{% if day.is_today %} is-today{% endif %}">
+              <span class="tt-dayhead__name">{{ day.label }}</span>
+              <span class="tt-dayhead__count">{{ day.blocks|length }} class{{ day.blocks|length|pluralize:"es" }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="tt-canvas" style="height: {{ grid_height }}px;">
+          <div class="tt-times" aria-hidden="true">
+            {% for slot in time_slots %}
+              <span class="tt-time" style="top: {{ slot.top }}px;">{{ slot.label }}</span>
+            {% endfor %}
+          </div>
+
+          {% for day in days %}
+            <div class="tt-column{% if day.is_today %} is-today{% endif %}" aria-label="{{ day.label }}">
+              {% for slot in time_slots %}
+                {% if not slot.is_last %}<span class="tt-hourline" style="top: {{ slot.top }}px;" aria-hidden="true"></span>{% endif %}
+              {% endfor %}
+
+              {% for block in day.blocks %}
+                <a class="tt-block{% if block.is_now %} is-now{% endif %}{% if block.lanes > 1 %} is-shared{% endif %}"
+                   href="{% url 'academics:session_update' block.session.pk %}"
+                   style="--top: {{ block.top }}px; --height: {{ block.height }}px; --lane: {{ block.lane }}; --lanes: {{ block.lanes }}; --course-colour: {{ block.session.course.colour }}; --course-tint: {{ block.session.course.colour_tint }};"
+                   aria-label="{{ block.session.course.code }}, {{ day.label }} {{ block.session.time_label }}, {{ block.session.venue.name }}. Edit session.">
+                  <span class="tt-block__code">{{ block.session.course.code }}</span>
+                  <span class="tt-block__name">{{ block.session.course.name }}</span>
+                  <span class="tt-block__venue">
+                    {% include "partials/icon.html" with name="location" %}
+                    {{ block.session.venue.name }}
+                  </span>
+                  <span class="tt-block__time">{{ block.session.time_label }}</span>
+                  {% if block.lanes > 1 %}<span class="tt-block__clash">Overlap</span>{% endif %}
+                  {% if block.is_now %}<span class="tt-block__live">Live now</span>{% endif %}
+                </a>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <p class="timetable-caption">
+      {% include "partials/icon.html" with name="sparkle" %}
+      Overlapping sessions are placed next to each other rather than hidden. Importing
+      never overwrites an existing timetable without your explicit confirmation.
+    </p>
+  </section>
+{% endif %}
+{% endblock %}

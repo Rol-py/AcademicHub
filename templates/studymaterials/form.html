@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit material{% else %}Add Material{% endif %}{% endblock %}
+{% block eyebrow %}Study resources{% endblock %}
+{% block page_title %}{% if is_edit %}Edit material{% else %}Add Material{% endif %}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'studymaterials:home' %}">Study Materials</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}Edit{% else %}Add Material{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Update this card{% else %}A new shortcut{% endif %}</p>
+    <h2>{% if is_edit %}Adjust “{{ material.name }}”{% else %}What do you want to open quickly?{% endif %}</h2>
+    <p class="page-head__lead">
+      Enter the name you want on the card and paste the Google Drive link you
+      copied. Nothing is uploaded to Academic Hub.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="material-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Material details</p>
+        <h3 id="material-form-heading">{% if is_edit %}Editing a saved material{% else %}A new material{% endif %}</h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% else %}<span class="tag">New</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.name %}
+      {% include "partials/form_field.html" with field=form.drive_url %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Save material{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% url 'studymaterials:home' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">How it works</p>
+    <h3>Just a link and a name</h3>
+    <ul class="rules-list">
+      <li>Copy a sharing link from a file or folder in Google Drive.</li>
+      <li>Give it a short name — that is what appears on the card.</li>
+      <li>Clicking the card opens the link in a new browser tab.</li>
+    </ul>
+    <p class="panel__text">
+      Academic Hub does not connect to Google Drive. Removing a card here never
+      removes the file or folder from your Drive.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this card permanently.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'studymaterials:delete' material.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete card
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

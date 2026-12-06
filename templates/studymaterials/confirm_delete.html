@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Material{% endblock %}
+{% block eyebrow %}Study resources{% endblock %}
+{% block page_title %}Delete Material{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'studymaterials:home' %}">Study Materials</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Delete</span>
+</nav>
+
+<section class="panel confirm-panel" aria-labelledby="confirm-title">
+  <span class="confirm-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="trash" %}</span>
+  <p class="eyebrow">This removes the card only</p>
+  <h2 id="confirm-title">{{ title }}</h2>
+  <p class="confirm-panel__message">{{ message }}</p>
+
+  <div class="confirm-panel__object">
+    <span class="tag">Selected material</span>
+    <p>{{ object }}</p>
+  </div>
+
+  <form method="post" class="form-actions form-actions--stacked">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button class="btn btn--danger" type="submit">
+        {% include "partials/icon.html" with name="trash" %}
+        Delete card
+      </button>
+      <a class="btn btn--ghost" href="{{ cancel_url }}">{{ cancel_label|default:"Cancel" }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

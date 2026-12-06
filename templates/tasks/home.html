@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks{% endblock %}
+{% block eyebrow %}Tasks and projects{% endblock %}
+{% block page_title %}Tasks{% endblock %}
+
+{% block content %}
+{% include "tasks/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">What has to be done</p>
+    <h2>Tasks and deadlines</h2>
+    <p class="page-head__lead">
+      Coursework, submissions, readings and project steps in one place. A task
+      records <em>what</em> has to be finished and whether it is done — lectures,
+      calendar events and study blocks stay where they belong.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'tasks:project_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      New project
+    </a>
+    <a class="btn btn--primary" href="{% url 'tasks:create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      New task
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="tasks" %}</span>
+      <span class="tag">Open</span>
+    </div>
+    <p class="stat-card__label">Open tasks</p>
+    <p class="stat-card__value">{{ summary.open }}</p>
+    <p class="stat-card__note">Not started or in progress.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+      <span class="tag">Late</span>
+    </div>
+    <p class="stat-card__label">Overdue</p>
+    <p class="stat-card__value">{{ summary.overdue }}</p>
+    <p class="stat-card__note">Past the deadline and still open.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+      <span class="tag">Today</span>
+    </div>
+    <p class="stat-card__label">Due today</p>
+    <p class="stat-card__value">{{ summary.due_today }}</p>
+    <p class="stat-card__note">Deadline is today.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="calendar" %}</span>
+      <span class="tag">Soon</span>
+    </div>
+    <p class="stat-card__label">Due in 7 days</p>
+    <p class="stat-card__value">{{ summary.due_soon }}</p>
+    <p class="stat-card__note">Coming up in the next week.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+      <span class="tag">Done</span>
+    </div>
+    <p class="stat-card__label">Completed</p>
+    <p class="stat-card__value">{{ summary.completed }}</p>
+    <p class="stat-card__note">{{ summary.completed_this_week }} this week.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="target" %}</span>
+      <span class="tag">Projects</span>
+    </div>
+    <p class="stat-card__label">Active projects</p>
+    <p class="stat-card__value">{{ project_stats.live }}</p>
+    <p class="stat-card__note">Planning, active or on hold.</p>
+  </div>
+</div>
+
+{% if attention %}
+  <section class="panel" aria-labelledby="attention-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Needs attention</p>
+        <h3 id="attention-heading">Overdue and due soon</h3>
+      </div>
+      <a class="text-link" href="{% url 'tasks:home' %}?due=overdue">See all overdue</a>
+    </div>
+    <ul class="deadline-list">
+      {% for task in attention %}
+        <li class="deadline-list__item">
+          <span class="deadline-list__date">{{ task.deadline|date:"j M" }}</span>
+          <span class="deadline-list__body">
+            <a href="{{ task.get_absolute_url }}">{{ task.title }}</a>
+            <span class="deadline-list__meta">
+              <span class="priority priority--{{ task.priority_css }}">{{ task.priority_label }}</span>
+              {% if task.project %}· {{ task.project.name }}{% endif %}
+            </span>
+          </span>
+          {% if task.due_state %}
+            <span class="follow-up-chip follow-up-chip--{{ task.due_state }}">{{ task.deadline_label }}</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<form class="filter-bar filter-bar--wrap" method="get" action="{% url 'tasks:home' %}">
+  <label class="filter-bar__field filter-bar__field--wide">
+    <span class="toolbar__label">Search</span>
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Task, project or course">
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Status</span>
+    <select class="input input--select" name="status">
+      <option value="">Open and closed</option>
+      <option value="open"{% if selected_status == "open" %} selected{% endif %}>Open only</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Priority</span>
+    <select class="input input--select" name="priority">
+      <option value="">Any priority</option>
+      {% for value, label in priority_choices %}
+        <option value="{{ value }}"{% if selected_priority == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Deadline</span>
+    <select class="input input--select" name="due">
+      {% for value, label in due_choices %}
+        <option value="{{ value }}"{% if selected_due == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Project</span>
+    <select class="input input--select" name="project">
+      <option value="">Any project</option>
+      {% for project in projects %}
+        <option value="{{ project.pk }}"{% if selected_project == project.pk|stringformat:"s" %} selected{% endif %}>{{ project.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Course</span>
+    <select class="input input--select" name="course">
+      <option value="">Any course</option>
+      {% for course in courses %}
+        <option value="{{ course.pk }}"{% if selected_course == course.pk|stringformat:"s" %} selected{% endif %}>{{ course.code }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="filter-bar__actions">
+    <button class="btn btn--ghost btn--small" type="submit">Apply filters</button>
+    {% if has_filters %}
+      <a class="toolbar__reset" href="{% url 'tasks:home' %}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if tasks %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Task</th>
+          <th scope="col">Status</th>
+          <th scope="col">Priority</th>
+          <th scope="col">Deadline</th>
+          <th scope="col">Project</th>
+          <th scope="col">Course</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in tasks %}
+          <tr>
+            <td data-label="Task">
+              <a class="text-link" href="{{ task.get_absolute_url }}">{{ task.title }}</a>
+              {% if task.has_subtasks %}
+                <span class="table-note">{{ task.completed_subtask_count }}/{{ task.subtask_count }} subtasks done</span>
+              {% endif %}
+            </td>
+            <td data-label="Status">
+              <span class="state state--{{ task.status_css }}"><span class="state__dot" aria-hidden="true"></span>{{ task.status_label }}</span>
+            </td>
+            <td data-label="Priority">
+              <span class="priority priority--{{ task.priority_css }}">{{ task.priority_label }}</span>
+            </td>
+            <td data-label="Deadline">
+              {% if task.deadline %}
+                {{ task.deadline|date:"j M Y" }}{% if task.deadline_time %} {{ task.deadline_time|time:"H:i" }}{% endif %}
+                {% if task.due_state %}
+                  <span class="follow-up-chip follow-up-chip--{{ task.due_state }}">{{ task.due_state|capfirst }}</span>
+                {% endif %}
+              {% else %}
+                <span class="table-note">No deadline</span>
+              {% endif %}
+            </td>
+            <td data-label="Project">{{ task.project.name|default:"—" }}</td>
+            <td data-label="Course">{{ task.course.code|default:"—" }}</td>
+            <td data-label="Actions" class="table-actions">
+              {% if task.status == "not_started" %}
+                <form method="post" action="{% url 'tasks:status' task.pk 'in_progress' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="btn btn--ghost btn--small" type="submit">Start</button>
+                </form>
+              {% endif %}
+              {% if task.is_open %}
+                <form method="post" action="{% url 'tasks:status' task.pk 'completed' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="icon-btn icon-btn--subtle" type="submit" title="Mark complete" aria-label="Mark complete">
+                    {% include "partials/icon.html" with name="check" %}
+                  </button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'tasks:status' task.pk 'not_started' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="btn btn--ghost btn--small" type="submit">Reopen</button>
+                </form>
+              {% endif %}
+              <a class="icon-btn icon-btn--small" href="{% url 'tasks:update' task.pk %}" title="Edit {{ task.title }}" aria-label="Edit {{ task.title }}">
+                {% include "partials/icon.html" with name="edit" %}
+              </a>
+              <a class="icon-btn icon-btn--small" href="{% url 'tasks:delete' task.pk %}" title="Delete {{ task.title }}" aria-label="Delete {{ task.title }}">
+                {% include "partials/icon.html" with name="trash" %}
+              </a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <section class="panel empty-panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="tasks" %}</span>
+      </div>
+      <h4>{% if has_filters %}No tasks match these filters{% else %}No tasks yet{% endif %}</h4>
+      <p>
+        {% if has_filters %}
+          Try a different search or reset the filters.
+        {% else %}
+          Add your first task, or start a project and break it into steps.
+        {% endif %}
+      </p>
+      {% if has_filters %}
+        <a class="btn btn--ghost" href="{% url 'tasks:home' %}">Reset filters</a>
+      {% else %}
+        <a class="btn btn--primary" href="{% url 'tasks:create' %}">New task</a>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

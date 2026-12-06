@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Study Block{% else %}Plan Study{% endif %}{% endblock %}
+{% block eyebrow %}Personal study planner{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Study Block{% else %}Plan Study{% endif %}{% endblock %}
+
+{% block content %}
+{% include "planner/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'planner:week' %}">Study Planner</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}Edit block{% else %}Plan study{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Single block{% else %}New block{% endif %}</p>
+    <h2>{% if is_edit %}Adjust this study block{% else %}Set aside focused study time{% endif %}</h2>
+    <p class="page-head__lead">
+      Blocks run between 06:00 and 22:00 on any day. The planner checks lectures,
+      timed calendar events and other planned blocks before anything is saved.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="study-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Block details</p>
+        <h3 id="study-form-heading">
+          {% if is_edit %}{{ session.course.code }} · {{ session.date|date:"j M Y" }}{% else %}New study block{% endif %}
+        </h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% else %}<span class="tag">Planning</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.course %}
+        {% include "partials/form_field.html" with field=form.title %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.date %}
+        {% include "partials/form_field.html" with field=form.start_time %}
+        {% include "partials/form_field.html" with field=form.end_time %}
+      </div>
+
+      {% if not is_edit %}
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.repeat %}
+          <div data-recurrence-fields>
+            {% include "partials/form_field.html" with field=form.repeat_until %}
+          </div>
+        </div>
+
+        <div class="field field--choices" data-recurrence-fields>
+          <span class="field__label">{{ form.repeat_weekdays.label }}</span>
+          {{ form.repeat_weekdays }}
+          {% if form.repeat_weekdays.help_text %}<p class="field__hint">{{ form.repeat_weekdays.help_text }}</p>{% endif %}
+          {% for error in form.repeat_weekdays.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+
+      {% include "partials/form_field.html" with field=form.objective %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Plan study{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% if is_edit %}{% url 'planner:session_detail' session.pk %}{% else %}{% url 'planner:week' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Guidance</p>
+    <h3>Before you save</h3>
+    <ul class="rules-list">
+      <li>A block is time you set aside; completing it does not mean the subject is mastered.</li>
+      <li>Weekly plans create separate occurrences. Each one can be completed, missed or rescheduled on its own.</li>
+      <li>Lectures, timed calendar events and other planned blocks are treated as busy time.</li>
+      <li>Rescheduling never happens automatically — you review suggested slots and approve one.</li>
+    </ul>
+
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this block from your planner. Only this occurrence is deleted.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'planner:session_delete' session.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete block
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

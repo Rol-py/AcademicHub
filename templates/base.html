@@ -1,0 +1,94 @@
+{% load static %}<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Academic Hub, a focused workspace for timetable, tasks, notes and study planning.">
+  <meta name="theme-color" content="#070b12" id="theme-color-meta">
+  <meta name="color-scheme" content="dark light">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Dashboard{% endblock %} · {{ workspace_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% url 'notifications:manifest' %}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ workspace_name }}">
+  {% comment %}
+    Resolve the theme before the first paint (see partials/theme_boot.html).
+  {% endcomment %}
+  {% include "partials/theme_boot.html" %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ app_version }}">
+  <script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    {% include "partials/sidebar.html" %}
+
+    <div class="app-main">
+      <header class="topbar">
+        <button type="button" class="icon-btn topbar__menu" data-nav-open aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">
+          {% include "partials/icon.html" with name="menu" %}
+        </button>
+
+        <div class="topbar__titles">
+          <p class="topbar__eyebrow">{% block eyebrow %}Workspace{% endblock %}</p>
+          <h1 class="topbar__title">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+
+        <div class="topbar__actions">
+          <form class="topbar__search" method="get" action="{% url 'dashboard:search' %}" role="search">
+            <label class="visually-hidden" for="topbar-search">Search the workspace</label>
+            <span class="topbar__search-icon" aria-hidden="true">{% include "partials/icon.html" with name="search" %}</span>
+            <input class="topbar__search-input" id="topbar-search" type="search" name="q" placeholder="Search…" value="{{ request.GET.q|default:'' }}">
+          </form>
+          <span class="pill pill--quiet">{{ today|date:"D, j M Y" }}</span>
+          <button type="button" class="icon-btn topbar__theme" data-theme-toggle
+                  data-theme-endpoint="{% url 'preferences:theme' %}"
+                  aria-label="Switch theme" title="Switch light or dark theme">
+            <span class="topbar__theme-icon topbar__theme-icon--sun">{% include "partials/icon.html" with name="sun" %}</span>
+            <span class="topbar__theme-icon topbar__theme-icon--moon">{% include "partials/icon.html" with name="moon" %}</span>
+          </button>
+          <a class="topbar__bell" href="{% url 'notifications:list' %}" aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
+            {% include "partials/icon.html" with name="bell" %}
+            {% if unread_notification_count %}<span class="topbar__bell-badge">{{ unread_notification_count }}</span>{% endif %}
+          </a>
+        </div>
+      </header>
+
+      <main id="main-content" class="page" tabindex="-1">
+        {% include "partials/messages.html" %}
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <p class="app-footer__credit">
+          coded with love <span class="app-footer__heart" aria-hidden="true">♥</span>
+          <span class="app-footer__brand">Encom</span> <span class="app-footer__year">2026</span>
+        </p>
+        <p class="app-footer__note">Built for focused study <span aria-hidden="true">·</span> v{{ app_version }}</p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="nav-scrim" data-nav-close hidden></div>
+
+  <noscript>
+    <style>
+      /* The sidebar is labelled by default, so no-JS users only need the small
+         screens to stop treating it as an off-canvas drawer. */
+      @media (max-width: 1023px) {
+        .app-shell { display: block; }
+        .sidebar { position: static; width: 100%; height: auto; transform: none; }
+        .topbar__menu, .sidebar__close, .nav-scrim { display: none !important; }
+        .app-main { margin-left: 0; }
+      }
+    </style>
+  </noscript>
+
+  <script src="{% static 'js/app.js' %}?v={{ app_version }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

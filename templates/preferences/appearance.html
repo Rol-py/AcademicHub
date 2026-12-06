@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · Appearance{% endblock %}
+{% block eyebrow %}Settings{% endblock %}
+{% block page_title %}Appearance{% endblock %}
+
+{% block content %}
+{% include "preferences/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Appearance</p>
+    <h2>Colour appearance</h2>
+    <p class="page-head__lead">
+      Pick the look of your workspace. Five appearances are available — a dark
+      and a light mode plus three colour combinations. Your choice is applied
+      before the page is drawn, so there is no flash of the wrong colours, and
+      the quick toggle in the top bar flips between the light and dark families.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="appearance-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Colour scheme</p>
+        <h3 id="appearance-form-heading">Choose an appearance</h3>
+      </div>
+      <span class="tag">Saved: {{ preference.theme_label }}</span>
+    </div>
+
+    <form class="form" method="post" novalidate data-theme-form>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      <fieldset class="theme-grid">
+        <legend class="field__label">Appearance</legend>
+        {% for theme in themes %}
+          <label class="theme-card">
+            <input
+              class="theme-card__input"
+              type="radio"
+              name="theme"
+              value="{{ theme.value }}"
+              data-theme-option
+              data-theme-value="{{ theme.value }}"
+              {% if form.theme.value == theme.value %}checked{% endif %}
+            >
+            <span class="theme-card__swatches" aria-hidden="true">
+              {% for colour in theme.swatches %}<span class="theme-card__swatch" style="background: {{ colour }}"></span>{% endfor %}
+            </span>
+            <span class="theme-card__copy">
+              <span class="theme-card__title">
+                {{ theme.label }}
+                <span class="theme-card__check">{% include "partials/icon.html" with name="check" %}</span>
+              </span>
+              <small>{{ theme.description }}</small>
+            </span>
+          </label>
+        {% endfor %}
+        {% for error in form.theme.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          Save appearance
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Good to know</p>
+    <h3>How the theme is applied</h3>
+    <ul class="rules-list">
+      <li>Your choice is stored on your account and in this browser.</li>
+      <li>The top-bar toggle switches between light and dark.</li>
+      <li>Choosing an appearance here previews it immediately, before you save.</li>
+      <li>Dark and Light are the classic modes; Cream, Azure and Emerald add colour.</li>
+    </ul>
+    <p class="panel__text">
+      Because the theme is applied by a short script in the page head, there is no
+      white flash when a dark page loads, or a dark flash when a light page loads.
+    </p>
+  </aside>
+</div>
+{% endblock %}

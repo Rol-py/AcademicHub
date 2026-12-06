@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Calendar{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}Academic Calendar{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Dates and deadlines</p>
+    <h2>Academic calendar</h2>
+    <p class="page-head__lead">
+      CATs, tests, assignments, examinations and deadlines in one month view.
+      Add events with or without a time.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'academics:event_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      Add event
+    </a>
+  </div>
+</div>
+
+<div class="calendar-toolbar">
+  <div class="calendar-nav">
+    <a class="icon-btn" href="?month={{ previous_month }}{{ type_query }}" aria-label="Previous month">
+      {% include "partials/icon.html" with name="chevron-left" %}
+    </a>
+    <h3 class="calendar-nav__label">{{ month_label }}</h3>
+    <a class="icon-btn" href="?month={{ next_month }}{{ type_query }}" aria-label="Next month">
+      {% include "partials/icon.html" with name="chevron-right" %}
+    </a>
+    <a class="text-link calendar-nav__today" href="{% url 'academics:calendar' %}{% if type_query %}?{{ type_query|slice:'1:' }}{% endif %}">Today</a>
+  </div>
+
+  <form class="calendar-filter" method="get" action="{% url 'academics:calendar' %}">
+    <input type="hidden" name="month" value="{{ month_value }}">
+    <label class="toolbar__label" for="event-type-filter">Type</label>
+    <select class="input input--select toolbar__select" id="event-type-filter" name="type" data-auto-submit>
+      <option value="">All event types</option>
+      {% for value, label in event_types %}
+        <option value="{{ value }}"{% if selected_type == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+  </form>
+</div>
+
+<div class="calendar-layout">
+  <section class="calendar-panel" aria-labelledby="month-grid-heading">
+    <div class="calendar-panel__head">
+      <div>
+        <p class="eyebrow">Month view</p>
+        <h3 id="month-grid-heading">{{ month_label }}</h3>
+      </div>
+      <span class="pill pill--quiet">{{ month_event_count }} event{{ month_event_count|pluralize }}</span>
+    </div>
+
+    <div class="calendar-scroll">
+      <div class="calendar-grid">
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span><span>Saturday</span><span>Sunday</span>
+        </div>
+
+        {% for week in weeks %}
+          <div class="calendar-week">
+            {% for day in week %}
+              <div class="calendar-day{% if not day.in_month %} is-outside{% endif %}{% if day.is_today %} is-today{% endif %}">
+                <div class="calendar-day__top">
+                  <a class="calendar-day__number" href="{% url 'academics:event_create' %}?date={{ day.date|date:'Y-m-d' }}" title="Add an event on {{ day.date|date:'j F Y' }}">{{ day.date.day }}</a>
+                  {% if day.is_today %}<span class="calendar-day__today">Today</span>{% endif %}
+                </div>
+                <div class="calendar-day__events">
+                  {% for event in day.events %}
+                    <a class="cal-event cal-event--{{ event.event_type }}" href="{% url 'academics:event_update' event.pk %}" title="{{ event.title }} — {{ event.time_label }}">
+                      <span class="cal-event__title">{{ event.title }}</span>
+                      <span class="cal-event__meta">
+                        {{ event.time_label }}{% if event.course %} · {{ event.course.code }}{% endif %}
+                      </span>
+                    </a>
+                  {% endfor %}
+                  {% for task in day.tasks %}
+                    <a class="cal-event cal-task{% if task.is_overdue %} is-overdue{% endif %}" href="{{ task.get_absolute_url }}" title="Task: {{ task.title }} — {{ task.deadline_label }}">
+                      <span class="cal-event__title">{{ task.title }}</span>
+                      <span class="cal-event__meta">
+                        Task{% if task.course %} · {{ task.course.code }}{% endif %}
+                      </span>
+                    </a>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="calendar-legend" aria-label="Event type colours">
+      {% for value, label in event_types %}
+        <span class="legend-type legend-type--{{ value }}">{{ label }}</span>
+      {% endfor %}
+      <span class="legend-type legend-type--task">Task deadline</span>
+    </div>
+  </section>
+
+  <aside class="panel calendar-aside" aria-labelledby="upcoming-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Next up</p>
+        <h3 id="upcoming-heading">Upcoming events</h3>
+      </div>
+      <span class="tag">Today onwards</span>
+    </div>
+
+    {% if upcoming_events %}
+      <ul class="event-list">
+        {% for event in upcoming_events %}
+          <li class="event-list__item">
+            <span class="event-list__date">
+              <span class="event-list__day">{{ event.date|date:"j" }}</span>
+              <span class="event-list__month">{{ event.date|date:"M" }}</span>
+            </span>
+            <span class="event-list__body">
+              <span class="event-type event-type--{{ event.event_type }}">{{ event.type_label }}</span>
+              <a class="event-list__title" href="{% url 'academics:event_update' event.pk %}">{{ event.title }}</a>
+              <span class="event-list__meta">
+                {{ event.date|date:"D, j M" }} · {{ event.time_label }}{% if event.course %} · {{ event.course.code }}{% endif %}
+              </span>
+              <span class="event-list__actions">
+                <a class="text-link" href="{% url 'journal:activity_create' %}?academic_event={{ event.pk }}">
+                  {% include "partials/icon.html" with name="journal" %}
+                  Record outcome
+                </a>
+              </span>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state empty-state--compact">
+        <div class="orbit orbit--small" aria-hidden="true">
+          <span class="orbit__ring"></span>
+          <span class="orbit__core">{% include "partials/icon.html" with name="calendar" %}</span>
+        </div>
+        <h4>No upcoming events</h4>
+        <p>Add a CAT, test, assignment, exam or deadline to see it here.</p>
+        <a class="btn btn--primary btn--small" href="{% url 'academics:event_create' %}">Add event</a>
+      </div>
+    {% endif %}
+
+    <p class="panel__footnote">
+      Timetable sessions appear in My Timetable. Calendar events are separate dated
+      commitments and do not automatically block lecture slots. Record what
+      happened to any event in the experience journal.
+    </p>
+
+    {% if upcoming_task_deadlines %}
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Task deadlines</p>
+          <h3 id="task-deadlines-heading">Open tasks due soon</h3>
+        </div>
+        <a class="text-link" href="{% url 'tasks:home' %}">All tasks</a>
+      </div>
+      <ul class="deadline-list">
+        {% for task in upcoming_task_deadlines %}
+          <li class="deadline-list__item">
+            <span class="deadline-list__date">{{ task.deadline|date:"j M" }}</span>
+            <span class="deadline-list__body">
+              <a href="{{ task.get_absolute_url }}">{{ task.title }}</a>
+              <span class="deadline-list__meta">
+                {% if task.project %}{{ task.project.name }} · {% endif %}{{ task.priority_label }}
+              </span>
+            </span>
+            {% if task.due_state %}<span class="follow-up-chip follow-up-chip--{{ task.due_state }}">{{ task.deadline_label }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

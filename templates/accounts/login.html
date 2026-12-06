@@ -1,0 +1,59 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+  <p class="eyebrow">Welcome back</p>
+  <h2>Sign in to your workspace</h2>
+  <p class="auth-card__lead">Enter your account details to continue where you left off.</p>
+
+  <form method="post" action="{% url 'accounts:login' %}" class="form" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert--error" role="alert">
+        <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="lock" %}</span>
+        <div class="alert__text">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="field{% if form.username.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+      {{ form.username }}
+      {% if form.username.errors %}
+        <p class="field__error" id="{{ form.username.id_for_label }}-error">{{ form.username.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <div class="field{% if form.password.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+      <div class="field__password">
+        {{ form.password }}
+        <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Show password">Show</button>
+      </div>
+      {% if form.password.errors %}
+        <p class="field__error" id="{{ form.password.id_for_label }}-error">{{ form.password.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    <button type="submit" class="btn btn--primary btn--block">
+      Sign in
+      {% include "partials/icon.html" with name="arrow-right" %}
+    </button>
+  </form>
+
+  <p class="auth-card__hint">
+    {% include "partials/icon.html" with name="lock" %}
+    Need an account? Ask the workspace administrator to create one for you.
+  </p>
+</div>
+
+<div class="auth-meta">
+  <span>{{ workspace_name }} v{{ app_version }}</span>
+</div>
+{% endblock %}

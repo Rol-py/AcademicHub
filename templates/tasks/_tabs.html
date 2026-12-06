@@ -1,0 +1,11 @@
+{% load static %}
+<nav class="academic-tabs" aria-label="Tasks and projects">
+  <a class="academic-tab{% if tasks_tab == 'tasks' %} is-active{% endif %}" href="{% url 'tasks:home' %}"{% if tasks_tab == 'tasks' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="tasks" %}
+    <span>Tasks</span>
+  </a>
+  <a class="academic-tab{% if tasks_tab == 'projects' %} is-active{% endif %}" href="{% url 'tasks:project_list' %}"{% if tasks_tab == 'projects' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="target" %}
+    <span>Projects</span>
+  </a>
+</nav>

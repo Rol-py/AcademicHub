@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+!.env.example
+.dev-credentials
+db.sqlite3
+staticfiles/
+media/
+backups/
+*.log
+.DS_Store

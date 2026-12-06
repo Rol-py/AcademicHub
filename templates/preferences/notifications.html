@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · Notifications{% endblock %}
+{% block eyebrow %}Settings{% endblock %}
+{% block page_title %}Notification preferences{% endblock %}
+
+{% block content %}
+{% include "preferences/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Notifications</p>
+    <h2>Reminders and delivery</h2>
+    <p class="page-head__lead">
+      Reminder settings live with the notification history so categories, timing,
+      briefings, quiet hours and devices all stay in one place. This page shows a
+      summary and links straight there.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'notifications:devices' %}">
+      {% include "partials/icon.html" with name="device" %}
+      Devices ({{ device_count }})
+    </a>
+    <a class="btn btn--primary" href="{% url 'notifications:preferences' %}">
+      {% include "partials/icon.html" with name="edit" %}
+      Edit reminder settings
+    </a>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel" aria-labelledby="notif-summary-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Categories</p>
+          <h3 id="notif-summary-heading">What you are reminded about</h3>
+        </div>
+        {% if preference %}
+          <span class="tag">{% if preference.push_enabled %}Push on{% else %}Push off{% endif %}</span>
+        {% else %}
+          <span class="tag">Defaults</span>
+        {% endif %}
+      </div>
+
+      {% if categories %}
+        <ul class="checklist">
+          {% for category in categories %}
+            <li class="checklist__item{% if category.enabled %} is-done{% endif %}">
+              <span class="checklist__icon" aria-hidden="true">
+                {% if category.enabled %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="close" %}{% endif %}
+              </span>
+              <span>{{ category.label }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="panel__text">
+          No reminder settings have been created yet. The defaults apply until you
+          open the notification preferences page.
+        </p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel panel--quiet">
+      <p class="eyebrow">Timing</p>
+      <h3>Lead times and quiet hours</h3>
+      {% if preference %}
+        <dl class="detail-list">
+          <div class="detail-list__row"><dt>Timezone</dt><dd>{{ preference.timezone }}</dd></div>
+          <div class="detail-list__row"><dt>Lecture lead</dt><dd>{{ preference.lecture_lead_minutes }} min</dd></div>
+          <div class="detail-list__row"><dt>Study lead</dt><dd>{{ preference.study_lead_minutes }} min</dd></div>
+          <div class="detail-list__row"><dt>Assignment lead</dt><dd>{{ preference.assignment_lead_hours }} h</dd></div>
+          <div class="detail-list__row"><dt>Exam lead</dt><dd>{{ preference.exam_lead_hours }} h</dd></div>
+          <div class="detail-list__row"><dt>Morning briefing</dt><dd>{{ preference.morning_briefing_time|time:"H:i" }}</dd></div>
+          <div class="detail-list__row"><dt>Evening review</dt><dd>{{ preference.evening_review_time|time:"H:i" }}</dd></div>
+          <div class="detail-list__row">
+            <dt>Quiet hours</dt>
+            <dd>
+              {% if preference.quiet_hours_enabled %}
+                {{ preference.quiet_hours_start|time:"H:i" }} – {{ preference.quiet_hours_end|time:"H:i" }}
+              {% else %}
+                Off
+              {% endif %}
+            </dd>
+          </div>
+        </dl>
+      {% else %}
+        <p class="panel__text">Defaults are in use.</p>
+      {% endif %}
+      <a class="text-link panel__link" href="{% url 'notifications:preferences' %}">
+        Change timing
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </a>
+    </section>
+
+    <section class="panel panel--quiet">
+      <p class="eyebrow">Delivery</p>
+      <h3>{% if push_ready %}Push is configured{% else %}Push is not configured{% endif %}</h3>
+      <p class="panel__text">
+        {{ device_count }} active device(s). Reminders are still recorded in your
+        notification history even when push is unavailable.
+      </p>
+      <a class="text-link panel__link" href="{% url 'notifications:list' %}">
+        Open notification history
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </a>
+    </section>
+  </aside>
+</div>
+{% endblock %}

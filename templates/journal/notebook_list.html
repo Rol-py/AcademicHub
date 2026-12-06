@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}CR Notebook{% endblock %}
+{% block eyebrow %}Class representative workspace{% endblock %}
+{% block page_title %}CR Notebook{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Class representative duties</p>
+    <h2>Instructions, announcements and follow-ups</h2>
+    <p class="page-head__lead">
+      Keep lecturer instructions, class announcements, schedule changes, meeting
+      notes and pending issues together — with a date to follow up.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'journal:notebook_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      New CR record
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="notebook" %}</span>
+      <span class="tag">All</span>
+    </div>
+    <p class="stat-card__label">Records</p>
+    <p class="stat-card__value">{{ total_count }}</p>
+    <p class="stat-card__note">{{ resolved_count }} resolved or archived.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+      <span class="tag">Active</span>
+    </div>
+    <p class="stat-card__label">Open duties</p>
+    <p class="stat-card__value">{{ active_count }}</p>
+    <p class="stat-card__note">Open, in progress or waiting.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+      <span class="tag">Attention</span>
+    </div>
+    <p class="stat-card__label">Overdue follow-ups</p>
+    <p class="stat-card__value">{{ overdue_count }}</p>
+    <p class="stat-card__note">Kept active until you resolve them.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="calendar" %}</span>
+      <span class="tag">Next 7 days</span>
+    </div>
+    <p class="stat-card__label">Due soon</p>
+    <p class="stat-card__value">{{ due_soon_count }}</p>
+    <p class="stat-card__note">Follow-ups due this week.</p>
+  </div>
+</div>
+
+<form class="filter-bar filter-bar--wrap" method="get" action="{% url 'journal:notebook_list' %}">
+  <label class="filter-bar__field filter-bar__field--wide">
+    <span class="toolbar__label">Search</span>
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Title, description, course or lecturer">
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Status</span>
+    <select class="input input--select" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Priority</span>
+    <select class="input input--select" name="priority">
+      <option value="">All priorities</option>
+      {% for value, label in priority_choices %}
+        <option value="{{ value }}"{% if selected_priority == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Type</span>
+    <select class="input input--select" name="category">
+      <option value="">All types</option>
+      {% for value, label in category_choices %}
+        <option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="filter-bar__actions">
+    <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+    {% if query or selected_status or selected_priority or selected_category %}
+      <a class="toolbar__reset" href="{% url 'journal:notebook_list' %}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if notes %}
+  <ul class="record-list">
+    {% for note in notes %}
+      <li class="record-item record-item--{{ note.priority }}">
+        <span class="record-item__rail" aria-hidden="true"></span>
+        <div class="record-item__body">
+          <div class="record-item__top">
+            <span class="tag tag--category">{{ note.category_label }}</span>
+            {% include "journal/_status.html" with status=note.status label=note.status_label %}
+            {% if note.is_overdue %}
+              <span class="priority priority--urgent">Follow-up overdue</span>
+            {% elif note.is_due_today %}
+              <span class="priority priority--high">Follow up today</span>
+            {% elif note.is_due_soon %}
+              <span class="priority priority--normal">Follow up soon</span>
+            {% endif %}
+          </div>
+          <a class="record-item__title" href="{{ note.get_absolute_url }}">{{ note.title }}</a>
+          <p class="record-item__meta">
+            {{ note.date|date:"D, j M Y" }}
+            {% if note.course %} · <span class="course-code"><span class="course-dot" style="--course-colour: {{ note.course.colour }};" aria-hidden="true"></span>{{ note.course.code }}</span>{% endif %}
+            {% if note.lecturer %} · {{ note.lecturer.name }}{% endif %}
+            · <span class="priority priority--{{ note.priority }}">{{ note.priority_label }} priority</span>
+          </p>
+          {% if note.description %}
+            <p class="record-item__text">{{ note.description|truncatechars:190 }}</p>
+          {% endif %}
+        </div>
+        <div class="record-item__actions">
+          {% if note.follow_up_date %}
+            <span class="follow-up-chip follow-up-chip--{{ note.follow_up_state }}">
+              {% include "partials/icon.html" with name="calendar" %}
+              {{ note.follow_up_date|date:"j M" }}
+            </span>
+          {% endif %}
+          <a class="icon-btn icon-btn--subtle" href="{{ note.get_absolute_url }}" title="Open record" aria-label="Open {{ note.title }}">
+            {% include "partials/icon.html" with name="arrow-right" %}
+          </a>
+          <a class="icon-btn icon-btn--subtle" href="{% url 'journal:notebook_update' note.pk %}" title="Edit record" aria-label="Edit {{ note.title }}">
+            {% include "partials/icon.html" with name="edit" %}
+          </a>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <section class="panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="notebook" %}</span>
+      </div>
+      <h4>No CR notebook records{% if query or selected_status or selected_priority or selected_category %} match these filters{% endif %}</h4>
+      <p>
+        Record a lecturer instruction, a class announcement, a schedule change or
+        a follow-up you are responsible for.
+      </p>
+      <a class="btn btn--primary btn--small" href="{% url 'journal:notebook_create' %}">
+        {% include "partials/icon.html" with name="plus" %}
+        Add the first record
+      </a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

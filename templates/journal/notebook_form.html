@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit CR Record{% else %}New CR Record{% endif %}{% endblock %}
+{% block eyebrow %}Class representative workspace{% endblock %}
+{% block page_title %}{% if is_edit %}Edit CR Record{% else %}New CR Record{% endif %}{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:notebook_list' %}">CR Notebook</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  {% if is_edit %}
+    <a href="{{ note.get_absolute_url }}">{{ note.title }}</a>
+    <span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <span aria-current="page">Edit</span>
+  {% else %}
+    <span aria-current="page">New record</span>
+  {% endif %}
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Update the record{% else %}Class representative log{% endif %}</p>
+    <h2>{% if is_edit %}Adjust “{{ note.title }}”{% else %}Record something the class needs{% endif %}</h2>
+    <p class="page-head__lead">
+      Capture what was said or decided, then set a follow-up date if there is an
+      action to check later.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="cr-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Record details</p>
+        <h3 id="cr-form-heading">{% if is_edit %}{{ note.category_label }}{% else %}New CR notebook record{% endif %}</h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% else %}<span class="tag">New</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.title %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.category %}
+        {% include "partials/form_field.html" with field=form.date %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.description %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.course %}
+        {% include "partials/form_field.html" with field=form.lecturer %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.priority %}
+        {% include "partials/form_field.html" with field=form.status %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.follow_up_date %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Save record{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% if is_edit %}{{ note.get_absolute_url }}{% else %}{% url 'journal:notebook_list' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">What belongs here</p>
+    <h3>Class representative duties</h3>
+    <ul class="rules-list">
+      <li>Lecturer instructions and changes to lecture schedules.</li>
+      <li>Class announcements and important academic information.</li>
+      <li>Meeting notes, follow-up responsibilities and pending issues.</li>
+      <li>Deadlines the class has been given.</li>
+    </ul>
+    <p class="panel__text">
+      Linking a course or lecturer makes the record easier to find later. A
+      follow-up date is optional; use it for anything that still needs action.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this record permanently.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'journal:notebook_delete' note.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete record
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

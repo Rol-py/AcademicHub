@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Restore Backup{% endblock %}
+{% block eyebrow %}Data safety{% endblock %}
+{% block page_title %}Restore Backup{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'backup:list' %}">Data &amp; Backup</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Restore</span>
+</nav>
+
+<section class="panel confirm-panel" aria-labelledby="restore-title">
+  <span class="confirm-panel__icon confirm-panel__icon--warning" aria-hidden="true">
+    {% include "partials/icon.html" with name="warning" %}
+  </span>
+  <p class="eyebrow">This replaces your current data</p>
+  <h2 id="restore-title">Restore {{ name }}?</h2>
+  <p class="confirm-panel__message">
+    Everything currently in your workspace will be replaced by the contents of
+    this backup. A <strong>pre-restore</strong> safety backup is written first, and
+    the file is validated before anything changes.
+  </p>
+
+  <div class="confirm-panel__object">
+    <span class="tag">Selected backup</span>
+    <p>{{ name }}</p>
+    <p class="table-note">{{ size_label }}</p>
+  </div>
+
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label class="field__label" for="confirm-phrase">
+        Type <strong>{{ restore_phrase }}</strong> to confirm
+      </label>
+      <input class="input" id="confirm-phrase" type="text" name="confirm_phrase"
+             autocomplete="off" autocapitalize="characters" spellcheck="false"
+             placeholder="{{ restore_phrase }}" required>
+    </div>
+    <label class="checkbox checkbox--warning">
+      <input type="checkbox" name="confirm_acknowledge" required>
+      <span>I understand this replaces my current workspace data.</span>
+    </label>
+    <div class="form-actions">
+      <button class="btn btn--danger" type="submit">
+        {% include "partials/icon.html" with name="refresh" %}
+        Restore this backup
+      </button>
+      <a class="btn btn--ghost" href="{% url 'backup:list' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Reflect on {{ activity.title }}{% endblock %}
+{% block eyebrow %}Experience journal{% endblock %}
+{% block page_title %}Reflection{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:activity_list' %}">Experience Journal</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Reflection</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ activity.type_label }} · {{ activity.date|date:"D, j M Y" }}</p>
+    <h2>Reflect on “{{ activity.title }}”</h2>
+    <p class="page-head__lead">
+      Every question is optional. Answer one, answer all, or leave this page and
+      come back later — the activity itself does not depend on this reflection.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <span class="state state--{{ activity.status }}"><span class="state__dot" aria-hidden="true"></span>{{ activity.status_label }}</span>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="reflect-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Experience reflection</p>
+        <h3 id="reflect-form-heading">{% if activity.has_reflection %}Update your reflection{% else %}Add an optional reflection{% endif %}</h3>
+      </div>
+      <span class="tag">{{ activity.reflection_count }} answered</span>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.accomplished %}
+      {% include "partials/form_field.html" with field=form.learning %}
+      {% include "partials/form_field.html" with field=form.challenges %}
+      {% include "partials/form_field.html" with field=form.improvements %}
+      {% include "partials/form_field.html" with field=form.additional_notes %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          Save reflection
+        </button>
+        <a class="btn btn--ghost" href="{{ activity.get_absolute_url }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Keep it honest</p>
+    <h3>Reflection is not a status</h3>
+    <p class="panel__text">
+      Saving a reflection never changes whether the activity is planned, in
+      progress, completed, missed, cancelled or rescheduled. Those are separate
+      facts.
+    </p>
+    <ul class="rules-list">
+      <li>Write what actually happened.</li>
+      <li>Note what you learned, not just what you did.</li>
+      <li>Name one improvement you can act on.</li>
+    </ul>
+    {% if activity.has_reflection %}
+      <div class="danger-zone">
+        <p class="eyebrow">Clear reflection</p>
+        <p>Remove the reflection text but keep the activity and its history. Empty every field and save.</p>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

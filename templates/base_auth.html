@@ -1,0 +1,78 @@
+{% load static %}<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to Academic Hub, a focused workspace for timetable, tasks, notes and study planning.">
+  <meta name="theme-color" content="#070b12" id="theme-color-meta">
+  <meta name="color-scheme" content="dark light">
+  <title>{% block title %}Sign in{% endblock %} · {{ workspace_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  {% include "partials/theme_boot.html" %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ app_version }}">
+  <script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body class="auth-body">
+  <a class="skip-link" href="#auth-main">Skip to sign in</a>
+
+  <div class="auth-shell">
+    <aside class="auth-brand" aria-label="About Academic Hub">
+      <a class="brand" href="{% url 'accounts:login' %}">
+        <span class="brand__mark" aria-hidden="true">AH</span>
+        <span class="brand__text">
+          <strong>Academic Hub</strong>
+          <span>Student workspace</span>
+        </span>
+      </a>
+
+      <div class="auth-brand__body">
+        <p class="eyebrow">Focus, without the noise</p>
+        <h1>One calm place for your academic life.</h1>
+        <p class="auth-brand__lead">
+          Timetable, tasks, notes and study planning, designed to work together
+          and stay out of your way.
+        </p>
+
+        <ul class="auth-features">
+          <li>
+            <span class="auth-features__icon">{% include "partials/icon.html" with name="calendar" %}</span>
+            <span><strong>See the week clearly</strong>Classes, deadlines and study blocks in one view.</span>
+          </li>
+          <li>
+            <span class="auth-features__icon">{% include "partials/icon.html" with name="notebook" %}</span>
+            <span><strong>Capture what matters</strong>Notes and quick thoughts, always within reach.</span>
+          </li>
+          <li>
+            <span class="auth-features__icon">{% include "partials/icon.html" with name="analytics" %}</span>
+            <span><strong>Build gentle momentum</strong>Understand where your study time actually goes.</span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="auth-brand__foot">
+        <span class="status-dot" aria-hidden="true"></span>
+        Private workspace
+      </p>
+    </aside>
+
+    <main class="auth-panel" id="auth-main">
+      <div class="auth-panel__inner">
+        <div class="auth-panel__mobile-brand">
+          <span class="brand__mark" aria-hidden="true">AH</span>
+          <span>Academic Hub</span>
+        </div>
+
+        {% include "partials/messages.html" %}
+
+        {% block auth_content %}{% endblock %}
+
+        <p class="auth-legal">
+          Your workspace runs locally. Accounts are managed by the administrator.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="{% static 'js/app.js' %}?v={{ app_version }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Projects{% endblock %}
+{% block eyebrow %}Tasks and projects{% endblock %}
+{% block page_title %}Projects{% endblock %}
+
+{% block content %}
+{% include "tasks/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Bigger pieces of work</p>
+    <h2>Projects</h2>
+    <p class="page-head__lead">
+      Group related tasks under one piece of work. Progress is calculated from the
+      tasks themselves, so it always matches what is actually done.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    {% if archived_count %}
+      <a class="btn btn--ghost" href="{% url 'tasks:project_list' %}{% if not show_archived %}?archived=1{% endif %}">
+        {% include "partials/icon.html" with name="archive" %}
+        {% if show_archived %}Hide archived{% else %}Show archived ({{ archived_count }}){% endif %}
+      </a>
+    {% endif %}
+    <a class="btn btn--primary" href="{% url 'tasks:project_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      New project
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="target" %}</span>
+      <span class="tag">Live</span>
+    </div>
+    <p class="stat-card__label">Active projects</p>
+    <p class="stat-card__value">{{ project_stats.live }}</p>
+    <p class="stat-card__note">Planning, active or on hold.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="sparkle" %}</span>
+      <span class="tag">Active</span>
+    </div>
+    <p class="stat-card__label">In progress</p>
+    <p class="stat-card__value">{{ project_stats.active }}</p>
+    <p class="stat-card__note">Currently being worked on.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+      <span class="tag">Done</span>
+    </div>
+    <p class="stat-card__label">Completed</p>
+    <p class="stat-card__value">{{ project_stats.completed }}</p>
+    <p class="stat-card__note">Finished projects.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="archive" %}</span>
+      <span class="tag">Filed</span>
+    </div>
+    <p class="stat-card__label">Archived</p>
+    <p class="stat-card__value">{{ project_stats.archived }}</p>
+    <p class="stat-card__note">Hidden but kept intact.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{% url 'tasks:project_list' %}">
+  {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
+  <div class="filter-bar__field">
+    <label class="toolbar__label" for="project-search">Search</label>
+    <input class="input" id="project-search" type="search" name="q" value="{{ query }}" placeholder="Project name or description">
+  </div>
+  <div class="filter-bar__field">
+    <label class="toolbar__label" for="project-status">Status</label>
+    <select class="input input--select" id="project-status" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn--ghost btn--small" type="submit">Apply filters</button>
+  {% if query or selected_status %}
+    <a class="text-link" href="{% url 'tasks:project_list' %}">Reset</a>
+  {% endif %}
+</form>
+
+{% if projects %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Project</th>
+          <th scope="col">Status</th>
+          <th scope="col">Priority</th>
+          <th scope="col">Progress</th>
+          <th scope="col">Tasks</th>
+          <th scope="col">Target</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for project in projects %}
+          <tr>
+            <td data-label="Project">
+              <a class="text-link" href="{{ project.get_absolute_url }}">{{ project.name }}</a>
+              {% if project.is_archived %}<span class="tag">Archived</span>{% endif %}
+              {% if project.description %}<span class="table-note">{{ project.description|truncatechars:80 }}</span>{% endif %}
+            </td>
+            <td data-label="Status">
+              <span class="state state--{{ project.status_css }}"><span class="state__dot" aria-hidden="true"></span>{{ project.status_label }}</span>
+            </td>
+            <td data-label="Priority">
+              <span class="priority priority--{{ project.priority_css }}">{{ project.priority_label }}</span>
+            </td>
+            <td data-label="Progress">
+              <div class="progress" role="img" aria-label="{{ project.progress_percent }} percent complete">
+                <span class="progress__bar" style="width: {{ project.progress_percent }}%;"></span>
+              </div>
+              <span class="table-note">{{ project.progress_percent }}%</span>
+            </td>
+            <td data-label="Tasks">
+              {{ project.completed_task_count }}/{{ project.task_count }} done
+              {% if project.overdue_task_count %}<span class="table-note">{{ project.overdue_task_count }} overdue</span>{% endif %}
+            </td>
+            <td data-label="Target">
+              {% if project.target_date %}{{ project.target_date|date:"j M Y" }}{% else %}<span class="table-note">No target</span>{% endif %}
+            </td>
+            <td data-label="Actions" class="table-actions">
+              <a class="icon-btn icon-btn--small" href="{% url 'tasks:project_update' project.pk %}" title="Edit {{ project.name }}" aria-label="Edit {{ project.name }}">
+                {% include "partials/icon.html" with name="edit" %}
+              </a>
+              <form method="post" action="{% url 'tasks:project_archive' project.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="icon-btn icon-btn--small" type="submit" title="{% if project.is_archived %}Restore{% else %}Archive{% endif %} {{ project.name }}" aria-label="{% if project.is_archived %}Restore{% else %}Archive{% endif %} {{ project.name }}">
+                  {% include "partials/icon.html" with name="archive" %}
+                </button>
+              </form>
+              <a class="icon-btn icon-btn--small" href="{% url 'tasks:project_delete' project.pk %}" title="Delete {{ project.name }}" aria-label="Delete {{ project.name }}">
+                {% include "partials/icon.html" with name="trash" %}
+              </a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <section class="panel empty-panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="target" %}</span>
+      </div>
+      <h4>{% if query or selected_status %}No projects match these filters{% else %}No projects yet{% endif %}</h4>
+      <p>
+        {% if query or selected_status %}
+          Try a different search or reset the filters.
+        {% else %}
+          Create a project to group the tasks that belong to one piece of work.
+        {% endif %}
+      </p>
+      {% if query or selected_status %}
+        <a class="btn btn--ghost" href="{% url 'tasks:project_list' %}">Reset filters</a>
+      {% else %}
+        <a class="btn btn--primary" href="{% url 'tasks:project_create' %}">New project</a>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

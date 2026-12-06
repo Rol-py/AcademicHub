@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Study Block{% endblock %}
+{% block eyebrow %}Personal study planner{% endblock %}
+{% block page_title %}Delete Study Block{% endblock %}
+
+{% block content %}
+{% include "planner/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ week_url }}">Study Planner</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'planner:session_detail' session.pk %}">{{ session.title }}</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Delete</span>
+</nav>
+
+<section class="panel confirm-panel" aria-labelledby="confirm-title">
+  <span class="confirm-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="trash" %}</span>
+  <p class="eyebrow">This action cannot be undone</p>
+  <h2 id="confirm-title">{{ title }}</h2>
+  <p class="confirm-panel__message">
+    The block will be removed from your planner. Any rescheduled copies already
+    created from it stay in your history.
+  </p>
+
+  <div class="confirm-panel__object">
+    <span class="tag">{{ session.course.code }} · {{ session.status_label }}</span>
+    <p>{{ session.title }}<br>
+      <span class="panel__text">{{ session.date|date:"l, j F Y" }} · {{ session.time_label }}</span>
+    </p>
+  </div>
+
+  <form method="post" class="form-actions">
+    {% csrf_token %}
+    <button class="btn btn--danger" type="submit">
+      {% include "partials/icon.html" with name="trash" %}
+      Delete block
+    </button>
+    <a class="btn btn--ghost" href="{% url 'planner:session_detail' session.pk %}">Keep block</a>
+  </form>
+</section>
+{% endblock %}

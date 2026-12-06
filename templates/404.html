@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found{% endblock %}
+{% block eyebrow %}Not found{% endblock %}
+{% block page_title %}Page not found{% endblock %}
+
+{% block content %}
+<section class="panel error-panel" aria-labelledby="error-title">
+  <p class="error-panel__code" aria-hidden="true">404</p>
+  <h2 id="error-title">We could not find that page</h2>
+  <p class="error-panel__message">
+    The address may be mistyped, or the record may have been removed. Your data is
+    untouched.
+  </p>
+  <div class="form-actions">
+    <a class="btn btn--primary" href="{% url 'dashboard:home' %}">
+      {% include "partials/icon.html" with name="dashboard" %}
+      Back to dashboard
+    </a>
+    <a class="btn btn--ghost" href="{% url 'dashboard:search' %}">Search the workspace</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Study Materials{% endblock %}
+{% block eyebrow %}Study resources{% endblock %}
+{% block page_title %}Study Materials{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Your Drive shortcuts</p>
+    <h2>Your saved materials</h2>
+    <p class="page-head__lead">
+      Keep the links you use most in one colourful place. Each card opens its
+      Google Drive file or folder in a new tab.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'studymaterials:create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      Add Material
+    </a>
+  </div>
+</div>
+
+{% if materials %}
+  <ul class="material-grid">
+    {% for material in materials %}
+      <li class="material-card material-card--{{ material.color_css }}">
+        <div class="material-card__top">
+          <span class="material-card__badge" aria-hidden="true">{% include "partials/icon.html" with name="book" %}</span>
+          <div class="material-card__actions">
+            <a class="material-card__action" href="{% url 'studymaterials:update' material.pk %}" title="Edit {{ material.name }}" aria-label="Edit {{ material.name }}">
+              {% include "partials/icon.html" with name="edit" %}
+            </a>
+            <a class="material-card__action" href="{% url 'studymaterials:delete' material.pk %}" title="Delete {{ material.name }}" aria-label="Delete {{ material.name }}">
+              {% include "partials/icon.html" with name="trash" %}
+            </a>
+          </div>
+        </div>
+        <h3 class="material-card__title">
+          <a class="material-card__link" href="{{ material.drive_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ material.name }} in Google Drive (new tab)">{{ material.name }}</a>
+        </h3>
+        <p class="material-card__meta">Google Drive <span aria-hidden="true">·</span> Opens in a new tab</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <section class="panel empty-panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="book" %}</span>
+      </div>
+      <h4>No study materials yet</h4>
+      <p>Copy a link from Google Drive, give it a name, and it will appear here as a card.</p>
+      <a class="btn btn--primary" href="{% url 'studymaterials:create' %}">
+        {% include "partials/icon.html" with name="plus" %}
+        Add Material
+      </a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

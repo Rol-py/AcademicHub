@@ -1,0 +1,4 @@
+{% load static %}
+<svg class="icon {{ class|default:'' }}" aria-hidden="true" focusable="false">
+  <use href="{% static 'img/icons.svg' %}#icon-{{ name }}"></use>
+</svg>

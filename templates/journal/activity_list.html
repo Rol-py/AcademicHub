@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Experience Journal{% endblock %}
+{% block eyebrow %}Event completion and reflection{% endblock %}
+{% block page_title %}Experience Journal{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">What happened, and what you took from it</p>
+    <h2>Activity outcomes</h2>
+    <p class="page-head__lead">
+      Record lectures, study sessions, group discussions, practicals, university
+      events, meetings and personal tasks. Marking something complete and writing
+      a reflection are separate steps — either can happen without the other.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'journal:activity_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      Record activity
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="journal" %}</span>
+      <span class="tag">All</span>
+    </div>
+    <p class="stat-card__label">Activities</p>
+    <p class="stat-card__value">{{ counts.total }}</p>
+    <p class="stat-card__note">{{ reflection_count }} with a reflection.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+      <span class="tag">Done</span>
+    </div>
+    <p class="stat-card__label">Completed</p>
+    <p class="stat-card__value">{{ counts.completed }}</p>
+    <p class="stat-card__note">Reflection is always optional.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+      <span class="tag">Open</span>
+    </div>
+    <p class="stat-card__label">Planned or in progress</p>
+    <p class="stat-card__value">{{ counts.planned|add:counts.in_progress }}</p>
+    <p class="stat-card__note">Still to happen or underway.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="refresh" %}</span>
+      <span class="tag">History</span>
+    </div>
+    <p class="stat-card__label">Missed or rescheduled</p>
+    <p class="stat-card__value">{{ historical_count }}</p>
+    <p class="stat-card__note">Preserved, never silently erased.</p>
+  </div>
+</div>
+
+<form class="filter-bar filter-bar--wrap" method="get" action="{% url 'journal:activity_list' %}">
+  <label class="filter-bar__field filter-bar__field--wide">
+    <span class="toolbar__label">Search</span>
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Title, location or course">
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Status</span>
+    <select class="input input--select" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Type</span>
+    <select class="input input--select" name="type">
+      <option value="">All types</option>
+      {% for value, label in type_choices %}
+        <option value="{{ value }}"{% if selected_type == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Reflection</span>
+    <select class="input input--select" name="reflection">
+      <option value="">Any</option>
+      <option value="with"{% if selected_reflection == 'with' %} selected{% endif %}>With reflection</option>
+      <option value="without"{% if selected_reflection == 'without' %} selected{% endif %}>Without reflection</option>
+    </select>
+  </label>
+  <div class="filter-bar__actions">
+    <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+    {% if query or selected_status or selected_type or selected_reflection %}
+      <a class="toolbar__reset" href="{% url 'journal:activity_list' %}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if activities %}
+  <div class="activity-list">
+    {% for activity in activities %}
+      <article class="activity-card activity-card--{{ activity.status }}{% if activity.is_today %} activity-card--today{% endif %}">
+        <div class="activity-card__date" aria-hidden="true">
+          <span class="activity-card__day">{{ activity.date|date:"j" }}</span>
+          <span class="activity-card__month">{{ activity.date|date:"M" }}</span>
+        </div>
+        <div class="activity-card__body">
+          <div class="activity-card__top">
+            <span class="event-type event-type--{{ activity.activity_type }}">{{ activity.type_label }}</span>
+            <span class="state state--{{ activity.status }}"><span class="state__dot" aria-hidden="true"></span>{{ activity.status_label }}</span>
+            {% if activity.has_reflection %}
+              <span class="tag tag--category">Reflected</span>
+            {% endif %}
+            {% if activity.is_today %}<span class="tag tag--accent">Today</span>{% endif %}
+          </div>
+          <a class="activity-card__title" href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+          <p class="activity-card__meta">
+            {{ activity.time_label }}
+            {% if activity.location %} · {{ activity.location }}{% endif %}
+            {% if activity.course %}
+              · <span class="course-code"><span class="course-dot" style="--course-colour: {{ activity.course.colour }};" aria-hidden="true"></span>{{ activity.course.code }}</span>
+            {% endif %}
+          </p>
+          {% if activity.rescheduled_from %}
+            <p class="inline-note inline-note--tight">
+              {% include "partials/icon.html" with name="refresh" %}
+              Rescheduled from {{ activity.rescheduled_from.date|date:"j M Y" }}.
+            </p>
+          {% endif %}
+          {% if activity.status == "rescheduled" %}
+            <p class="inline-note inline-note--tight">
+              {% include "partials/icon.html" with name="refresh" %}
+              {% if activity.rescheduled_to %}
+                Moved to {{ activity.rescheduled_to|date:"j M Y" }}.
+              {% endif %}
+              This record stays as history.
+            </p>
+          {% endif %}
+          {% if activity.has_reflection %}
+            <p class="activity-card__reflection">“{{ activity.accomplished|default:activity.learning|default:activity.challenges|truncatechars:150 }}”</p>
+          {% endif %}
+        </div>
+        <div class="activity-card__actions">
+          {% if activity.can_complete %}
+            <form method="post" action="{% url 'journal:activity_status' activity.pk 'completed' %}">
+              {% csrf_token %}
+              <button class="btn btn--ghost btn--small" type="submit">Complete</button>
+            </form>
+          {% endif %}
+          <a class="icon-btn icon-btn--subtle" href="{{ activity.get_absolute_url }}" title="Open activity" aria-label="Open {{ activity.title }}">
+            {% include "partials/icon.html" with name="arrow-right" %}
+          </a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="journal" %}</span>
+      </div>
+      <h4>No activities{% if query or selected_status or selected_type or selected_reflection %} match these filters{% endif %}</h4>
+      <p>
+        Record a lecture, study session, meeting or personal task, then mark what
+        happened and reflect if it helps.
+      </p>
+      <a class="btn btn--primary btn--small" href="{% url 'journal:activity_create' %}">
+        {% include "partials/icon.html" with name="plus" %}
+        Record the first activity
+      </a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

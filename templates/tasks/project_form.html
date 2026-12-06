@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit project{% else %}New project{% endif %}{% endblock %}
+{% block eyebrow %}Tasks and projects{% endblock %}
+{% block page_title %}{% if is_edit %}Edit project{% else %}New project{% endif %}{% endblock %}
+
+{% block content %}
+{% include "tasks/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'tasks:project_list' %}">Projects</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  {% if is_edit %}
+    <a href="{{ project.get_absolute_url }}">{{ project.name }}</a>
+    <span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <span aria-current="page">Edit</span>
+  {% else %}
+    <span aria-current="page">New project</span>
+  {% endif %}
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Update the project{% else %}Group related work{% endif %}</p>
+    <h2>{% if is_edit %}Adjust “{{ project.name }}”{% else %}Describe the project{% endif %}</h2>
+    <p class="page-head__lead">
+      A project holds the tasks that belong to one piece of work. Progress is
+      derived from those tasks, never entered by hand.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="project-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Project details</p>
+        <h3 id="project-form-heading">{% if is_edit %}Editing an existing project{% else %}A new project{% endif %}</h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% else %}<span class="tag">New</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.name %}
+      {% include "partials/form_field.html" with field=form.description %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.start_date %}
+        {% include "partials/form_field.html" with field=form.target_date %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.status %}
+        {% include "partials/form_field.html" with field=form.priority %}
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Create project{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% if is_edit %}{{ project.get_absolute_url }}{% else %}{% url 'tasks:project_list' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">How projects work</p>
+    <h3>What belongs here</h3>
+    <ul class="rules-list">
+      <li>A piece of coursework with several distinct steps.</li>
+      <li>A group deliverable you are coordinating.</li>
+      <li>Any body of work you want to see progress on.</li>
+    </ul>
+    <p class="panel__text">
+      Archived projects are hidden from the active list but kept intact. Deleting
+      a project never deletes its tasks.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this project permanently. Its tasks are kept.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'tasks:project_delete' project.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete project
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

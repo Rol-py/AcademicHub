@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Past Reviews{% endblock %}
+{% block eyebrow %}Daily review{% endblock %}
+{% block page_title %}Past Reviews{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'analytics:home' %}">Analytics</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Past reviews</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Evening reviews</p>
+    <h2>{{ review_count }} review{{ review_count|pluralize }}</h2>
+    <p class="page-head__lead">Every evening review you have written, newest first.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'analytics:review' %}">
+      {% include "partials/icon.html" with name="moon" %}
+      Write today's review
+    </a>
+  </div>
+</div>
+
+{% if reviews %}
+  <div class="review-stack">
+    {% for review in reviews %}
+      <article class="panel review-card" aria-labelledby="review-{{ review.pk }}">
+        <div class="panel__head">
+          <div>
+            <p class="eyebrow">{{ review.date|date:"l" }}</p>
+            <h3 id="review-{{ review.pk }}">{{ review.date|date:"j F Y" }}</h3>
+          </div>
+          <a class="text-link" href="{% url 'analytics:review' %}?date={{ review.date|date:'Y-m-d' }}">Open</a>
+        </div>
+        <dl class="review-entries">
+          {% for entry in review.entries %}
+            <div class="review-entries__row">
+              <dt>{{ entry.label }}</dt>
+              <dd>{{ entry.answer|linebreaksbr }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="moon" %}</span>
+      </div>
+      <h4>No reviews yet</h4>
+      <p>Take a few minutes each evening to note what happened, what you learned and what comes next.</p>
+      <a class="btn btn--primary btn--small" href="{% url 'analytics:review' %}">Write the first review</a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

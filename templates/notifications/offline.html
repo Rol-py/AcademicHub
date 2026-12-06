@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b12" id="theme-color-meta">
+  <meta name="color-scheme" content="dark light">
+  <title>Offline — Academic Hub</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  {% include "partials/theme_boot.html" %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="offline-body">
+  <main class="offline-card">
+    <span class="offline-card__mark" aria-hidden="true">AH</span>
+    <p class="eyebrow">No connection</p>
+    <h1 class="offline-card__title">You are offline</h1>
+    <p class="offline-card__text">
+      Academic Hub could not reach the server, so this page is shown from the
+      local cache. Your data is safe. Reconnect and reload to continue; reminders
+      are scheduled on the server and resume as soon as you are back online.
+    </p>
+    <a class="btn btn--primary" href="/">Try again</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+
+{% block title %}{{ activity.title }}{% endblock %}
+{% block eyebrow %}Experience journal{% endblock %}
+{% block page_title %}Activity{% endblock %}
+
+{% block content %}
+{% include "journal/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'journal:activity_list' %}">Experience Journal</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ activity.title }}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ activity.type_label }} · {{ activity.date_label }}</p>
+    <h2>{{ activity.title }}</h2>
+    <p class="page-head__lead">
+      <span class="state state--{{ activity.status }}"><span class="state__dot" aria-hidden="true"></span>{{ activity.status_label }}</span>
+      · {{ activity.time_label }}
+      {% if activity.location %} · {{ activity.location }}{% endif %}
+      {% if activity.course %}
+        · <span class="course-code"><span class="course-dot" style="--course-colour: {{ activity.course.colour }};" aria-hidden="true"></span>{{ activity.course.code }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    {% if activity.status != "rescheduled" %}
+      <a class="btn btn--ghost" href="{% url 'journal:activity_update' activity.pk %}">
+        {% include "partials/icon.html" with name="edit" %}
+        Edit activity
+      </a>
+    {% endif %}
+    <a class="btn btn--primary" href="{% url 'journal:activity_reflect' activity.pk %}">
+      {% include "partials/icon.html" with name="journal" %}
+      {% if activity.has_reflection %}Edit reflection{% else %}Add reflection{% endif %}
+    </a>
+  </div>
+</div>
+
+{% if activity.status == "rescheduled" %}
+  <div class="alert alert--warning" role="status">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="refresh" %}</span>
+    <div class="alert__text">
+      <p>
+        This activity was rescheduled{% if activity.rescheduled_to %} to {{ activity.rescheduled_to|date:"l, j F Y" }}{% endif %}.
+        The original record is kept as history and cannot be edited.
+      </p>
+    </div>
+  </div>
+{% elif activity.status == "missed" %}
+  <div class="alert alert--warning" role="status">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <div class="alert__text">
+      <p>This activity was marked missed. It stays in your history unless you deliberately delete it.</p>
+    </div>
+  </div>
+{% endif %}
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel" aria-labelledby="activity-detail-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Activity outcome</p>
+          <h3 id="activity-detail-heading">{{ activity.type_label }}</h3>
+        </div>
+        {% if activity.status == "completed" %}
+          <span class="tag tag--accent">Completed{% if activity.completed_at %} {{ activity.completed_at|date:"j M, H:i" }}{% endif %}</span>
+        {% else %}
+          <span class="tag">{{ activity.status_label }}</span>
+        {% endif %}
+      </div>
+
+      <dl class="detail-list">
+        <div class="detail-list__row">
+          <dt>Date</dt>
+          <dd>{{ activity.date|date:"l, j F Y" }}</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Time</dt>
+          <dd>{{ activity.time_label }}</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Course</dt>
+          <dd>
+            {% if activity.course %}
+              <span class="course-code">
+                <span class="course-dot" style="--course-colour: {{ activity.course.colour }};" aria-hidden="true"></span>
+                {{ activity.course.code }} — {{ activity.course.name }}
+              </span>
+            {% else %}
+              Not linked to a course
+            {% endif %}
+          </dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Location</dt>
+          <dd>{{ activity.location|default:"Not recorded" }}</dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Linked from</dt>
+          <dd>
+            {% if activity.study_session %}
+              <a class="text-link" href="{% url 'planner:session_detail' activity.study_session.pk %}">Study block · {{ activity.study_session.title }}</a>
+            {% elif activity.academic_event %}
+              <a class="text-link" href="{% url 'academics:calendar' %}?month={{ activity.academic_event.date|date:'Y-m' }}">Calendar event · {{ activity.academic_event.title }}</a>
+            {% elif activity.timetable_session %}
+              <a class="text-link" href="{% url 'academics:timetable' %}">Timetable lecture · {{ activity.timetable_session.course.code }}</a>
+            {% elif activity.rescheduled_from %}
+              <a class="text-link" href="{{ activity.rescheduled_from.get_absolute_url }}">Rescheduled from {{ activity.rescheduled_from.date|date:"j M Y" }}</a>
+            {% else %}
+              Added directly in the journal
+            {% endif %}
+          </dd>
+        </div>
+        <div class="detail-list__row">
+          <dt>Last updated</dt>
+          <dd>{{ activity.updated_at|date:"j M Y, H:i" }}</dd>
+        </div>
+      </dl>
+
+      {% if activity.reschedule_note %}
+        <div class="detail-objective">
+          <p class="eyebrow">Reschedule note</p>
+          <p class="panel__text">{{ activity.reschedule_note }}</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="reflection-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Optional reflection</p>
+          <h3 id="reflection-heading">{% if activity.has_reflection %}What you took from it{% else %}No reflection yet{% endif %}</h3>
+        </div>
+        <a class="text-link" href="{% url 'journal:activity_reflect' activity.pk %}">
+          {% if activity.has_reflection %}Edit reflection{% else %}Add reflection{% endif %}
+          {% include "partials/icon.html" with name="arrow-right" %}
+        </a>
+      </div>
+
+      {% if reflection_entries %}
+        <div class="reflection-entries">
+          {% for entry in reflection_entries %}
+            <div class="reflection-entry">
+              <p class="reflection-entry__question">{{ entry.question }}</p>
+              <div class="prose">{{ entry.answer|linebreaks }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        {% if activity.reflection_updated_at %}
+          <p class="inline-note">
+            {% include "partials/icon.html" with name="clock" %}
+            Reflection last saved {{ activity.reflection_updated_at|date:"j M Y, H:i" }}.
+          </p>
+        {% endif %}
+      {% else %}
+        <div class="empty-state empty-state--compact">
+          <p>
+            This activity has no reflection. That is allowed — completing an
+            activity and reflecting on it are deliberately separate.
+          </p>
+          <a class="btn btn--ghost btn--small" href="{% url 'journal:activity_reflect' activity.pk %}">
+            {% include "partials/icon.html" with name="journal" %}
+            Add an optional reflection
+          </a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="history-heading">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Audit trail</p>
+          <h3 id="history-heading">Status history</h3>
+        </div>
+        <span class="tag">{{ status_changes|length }} event{{ status_changes|length|pluralize }}</span>
+      </div>
+      <ol class="status-timeline">
+        {% for change in status_changes %}
+          <li class="status-timeline__item">
+            <span class="status-timeline__dot" aria-hidden="true"></span>
+            <div class="status-timeline__body">
+              <p class="status-timeline__head">
+                <span class="state state--{{ change.to_status }}"><span class="state__dot" aria-hidden="true"></span>{{ change.to_label }}</span>
+                <span class="status-timeline__time">{{ change.changed_at|date:"j M Y, H:i" }}</span>
+              </p>
+              <p class="status-timeline__meta">From {{ change.from_label|lower }}{% if change.note %} · {{ change.note }}{% endif %}</p>
+            </div>
+          </li>
+        {% empty %}
+          <li class="status-timeline__item">
+            <span class="status-timeline__dot" aria-hidden="true"></span>
+            <div class="status-timeline__body">
+              <p class="status-timeline__head">No status history recorded.</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    {% if replacements or activity.rescheduled_from %}
+      <section class="panel" aria-labelledby="linked-heading">
+        <div class="panel__head">
+          <div>
+            <p class="eyebrow">Linked history</p>
+            <h3 id="linked-heading">Rescheduling</h3>
+          </div>
+        </div>
+        <ul class="aside-list">
+          {% if activity.rescheduled_from %}
+            <li class="aside-list__item">
+              <span class="aside-list__mark" aria-hidden="true">{% include "partials/icon.html" with name="refresh" %}</span>
+              <div>
+                <p class="aside-list__title">Original activity</p>
+                <p class="aside-list__meta">
+                  <a class="text-link" href="{{ activity.rescheduled_from.get_absolute_url }}">{{ activity.rescheduled_from.title }} · {{ activity.rescheduled_from.date|date:"j M Y" }}</a>
+                </p>
+              </div>
+            </li>
+          {% endif %}
+          {% for replacement in replacements %}
+            <li class="aside-list__item">
+              <span class="aside-list__mark" aria-hidden="true">{% include "partials/icon.html" with name="arrow-right" %}</span>
+              <div>
+                <p class="aside-list__title">Replacement</p>
+                <p class="aside-list__meta">
+                  <a class="text-link" href="{{ replacement.get_absolute_url }}">{{ replacement.title }} · {{ replacement.date|date:"j M Y" }}</a>
+                </p>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel panel--quiet" aria-labelledby="activity-actions-heading">
+      <p class="eyebrow">Mark what happened</p>
+      <h3 id="activity-actions-heading">Completion</h3>
+      <p class="panel__text">
+        Completion records the outcome only. A reflection can be added at any
+        time, and missed or rescheduled records stay in your history.
+      </p>
+      <div class="action-stack">
+        {% if activity.can_start %}
+          <form method="post" action="{% url 'journal:activity_status' activity.pk 'in_progress' %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--small btn--block" type="submit">Start activity</button>
+          </form>
+        {% endif %}
+        {% if activity.can_complete %}
+          <form method="post" action="{% url 'journal:activity_status' activity.pk 'completed' %}">
+            {% csrf_token %}
+            <button class="btn btn--primary btn--small btn--block" type="submit">
+              {% include "partials/icon.html" with name="check" %}
+              Mark completed
+            </button>
+          </form>
+        {% endif %}
+        {% if activity.can_mark_missed %}
+          <form method="post" action="{% url 'journal:activity_status' activity.pk 'missed' %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--small btn--block" type="submit">Mark missed</button>
+          </form>
+        {% endif %}
+        {% if activity.can_cancel %}
+          <form method="post" action="{% url 'journal:activity_status' activity.pk 'cancelled' %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--small btn--block" type="submit">Cancel activity</button>
+          </form>
+        {% endif %}
+        {% if activity.can_reopen %}
+          <form method="post" action="{% url 'journal:activity_status' activity.pk 'planned' %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--small btn--block" type="submit">Reopen as planned</button>
+          </form>
+        {% endif %}
+        {% if activity.can_reschedule %}
+          <a class="btn btn--ghost btn--small btn--block" href="{% url 'journal:activity_reschedule' activity.pk %}">
+            {% include "partials/icon.html" with name="refresh" %}
+            Reschedule to a new date
+          </a>
+        {% endif %}
+      </div>
+      {% if activity.status == "completed" and not activity.has_reflection %}
+        <p class="inline-note inline-note--tight">
+          {% include "partials/icon.html" with name="info" %}
+          Completed without a reflection. That is perfectly valid.
+        </p>
+      {% endif %}
+    </section>
+
+    <section class="panel panel--quiet">
+      <p class="eyebrow">Reflection prompts</p>
+      <h3>When you are ready</h3>
+      <ul class="rules-list">
+        <li>What did you accomplish?</li>
+        <li>What knowledge or experience did you gain?</li>
+        <li>What challenges did you encounter?</li>
+        <li>What should you improve next time?</li>
+        <li>Any additional notes.</li>
+      </ul>
+      <a class="text-link panel__link" href="{% url 'journal:activity_reflect' activity.pk %}">
+        Open reflection
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </a>
+    </section>
+
+    <section class="panel panel--quiet">
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>
+          {% if activity.is_historical %}
+            This is a missed or rescheduled record. Deleting it removes history.
+          {% else %}
+            Remove this activity and its status history permanently.
+          {% endif %}
+        </p>
+        <a class="btn btn--danger btn--small" href="{% url 'journal:activity_delete' activity.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete activity
+        </a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

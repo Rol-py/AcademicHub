@@ -1,0 +1,14 @@
+<nav class="academic-tabs" aria-label="Study planner">
+  <a class="academic-tab{% if planner_tab == 'week' %} is-active{% endif %}" href="{% url 'planner:week' %}"{% if planner_tab == 'week' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="planner" %}
+    <span>Week</span>
+  </a>
+  <a class="academic-tab{% if planner_tab == 'day' %} is-active{% endif %}" href="{% url 'planner:day_today' %}"{% if planner_tab == 'day' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="clock" %}
+    <span>Today</span>
+  </a>
+  <a class="academic-tab{% if planner_tab == 'add' %} is-active{% endif %}" href="{% url 'planner:session_create' %}"{% if planner_tab == 'add' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="plus" %}
+    <span>Plan study</span>
+  </a>
+</nav>

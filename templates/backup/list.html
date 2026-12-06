@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Data & Backup{% endblock %}
+{% block eyebrow %}Data safety{% endblock %}
+{% block page_title %}Data & Backup{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Data &amp; Backup</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Protect your work</p>
+    <h2>Backups and data export</h2>
+    <p class="page-head__lead">
+      Every backup is a consistent snapshot of your SQLite database. Keep copies
+      somewhere safe — the backups folder is never tracked in source control.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <form method="post" action="{% url 'backup:create' %}">
+      {% csrf_token %}
+      <button class="btn btn--primary" type="submit">
+        {% include "partials/icon.html" with name="database" %}
+        Create backup
+      </button>
+    </form>
+    <a class="btn btn--ghost" href="{% url 'backup:export' %}">
+      {% include "partials/icon.html" with name="download" %}
+      Export JSON
+    </a>
+  </div>
+</div>
+
+<div class="alert alert--info" role="note">
+  <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="info" %}</span>
+  <div class="alert__text">
+    <p>
+      Restoring replaces your current database. It always writes a
+      <strong>pre-restore</strong> safety backup first, validates the chosen file,
+      and rolls back if anything fails. Restart the server afterwards so every
+      worker reconnects to the new file.
+    </p>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="backups-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Snapshots</p>
+      <h3 id="backups-heading">{{ backups|length }} backup{{ backups|length|pluralize }}</h3>
+    </div>
+    <span class="tag">Newest first</span>
+  </div>
+
+  {% if backups %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Backup</th>
+            <th scope="col">Size</th>
+            <th scope="col">Created</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for backup in backups %}
+            <tr>
+              <td data-label="Backup"><strong>{{ backup.name }}</strong></td>
+              <td data-label="Size">{{ backup.size_label }}</td>
+              <td data-label="Created">{{ backup.modified|date:"j M Y, H:i" }}</td>
+              <td data-label="Actions" class="table-actions">
+                <a class="icon-btn icon-btn--small" href="{% url 'backup:download' backup.name %}" title="Download {{ backup.name }}" aria-label="Download {{ backup.name }}">
+                  {% include "partials/icon.html" with name="download" %}
+                </a>
+                <a class="icon-btn icon-btn--small" href="{% url 'backup:restore' backup.name %}" title="Restore {{ backup.name }}" aria-label="Restore {{ backup.name }}">
+                  {% include "partials/icon.html" with name="refresh" %}
+                </a>
+                <a class="icon-btn icon-btn--small" href="{% url 'backup:delete' backup.name %}" title="Delete {{ backup.name }}" aria-label="Delete {{ backup.name }}">
+                  {% include "partials/icon.html" with name="trash" %}
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="database" %}</span>
+      </div>
+      <h4>No backups yet</h4>
+      <p>Create your first backup now, then keep a copy somewhere outside this machine.</p>
+      <form method="post" action="{% url 'backup:create' %}">
+        {% csrf_token %}
+        <button class="btn btn--primary btn--small" type="submit">
+          {% include "partials/icon.html" with name="database" %}
+          Create backup
+        </button>
+      </form>
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="howto-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Reference</p>
+      <h3 id="howto-heading">Backup and restore from the command line</h3>
+    </div>
+  </div>
+  <div class="code-list">
+    <p class="code-list__label">Create a backup</p>
+    <pre class="code-block"><code>.\.venv\Scripts\python.exe manage.py backup_database</code></pre>
+    <p class="code-list__label">Restore a backup (writes a safety copy first)</p>
+    <pre class="code-block"><code>.\.venv\Scripts\python.exe manage.py restore_database academic-hub-20260101-120000.sqlite3 --yes</code></pre>
+    <p class="code-list__label">Export the data as JSON</p>
+    <pre class="code-block"><code>.\.venv\Scripts\python.exe manage.py export_data --output backup.json</code></pre>
+  </div>
+</section>
+{% endblock %}

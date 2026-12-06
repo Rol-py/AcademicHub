@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Study Planner{% endblock %}
+{% block eyebrow %}Personal study planner{% endblock %}
+{% block page_title %}Study Planner{% endblock %}
+
+{% block content %}
+{% include "planner/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Weekly study plan</p>
+    <h2>{{ week_label }}</h2>
+    <p class="page-head__lead">
+      Plan focused blocks around your real timetable. Completing a block records
+      the time you set aside — it never claims that you have mastered the subject.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'planner:day' today|date:'Y-m-d' %}">
+      {% include "partials/icon.html" with name="clock" %}
+      Today's plan
+    </a>
+    <a class="btn btn--primary" href="{% url 'planner:session_create' %}">
+      {% include "partials/icon.html" with name="plus" %}
+      Plan study
+    </a>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="calendar-nav">
+    <a class="icon-btn" href="?week={{ previous_week }}" aria-label="Previous week">
+      {% include "partials/icon.html" with name="chevron-left" %}
+    </a>
+    <span class="calendar-nav__label">{{ week_label }}</span>
+    <a class="icon-btn" href="?week={{ next_week }}" aria-label="Next week">
+      {% include "partials/icon.html" with name="chevron-right" %}
+    </a>
+    {% if not is_current_week %}
+      <a class="text-link calendar-nav__today" href="{% url 'planner:week' %}">This week</a>
+    {% endif %}
+  </div>
+
+  <div class="toolbar__meta">
+    <span class="pill pill--quiet">{{ session_count }} block{{ session_count|pluralize }}</span>
+    <span class="pill pill--quiet">{{ totals.planned_hours|floatformat:"-1" }} h planned</span>
+    <span class="pill pill--quiet">{{ totals.completed_hours|floatformat:"-1" }} h completed</span>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="planner" %}</span>
+      <span class="tag">This week</span>
+    </div>
+    <p class="stat-card__label">Planned study</p>
+    <p class="stat-card__value">{{ totals.planned_hours|floatformat:"-1" }}<span class="stat-card__unit">h</span></p>
+    <p class="stat-card__note">{{ totals.planned_sessions }} committed block{{ totals.planned_sessions|pluralize }}.</p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+      <span class="tag">Done</span>
+    </div>
+    <p class="stat-card__label">Completed study</p>
+    <p class="stat-card__value">{{ totals.completed_hours|floatformat:"-1" }}<span class="stat-card__unit">h</span></p>
+    <p class="stat-card__note">{{ totals.completion_percent }}% of the committed time.</p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+      <span class="tag">Attention</span>
+    </div>
+    <p class="stat-card__label">Missed blocks</p>
+    <p class="stat-card__value">{{ totals.missed_count }}</p>
+    <p class="stat-card__note">
+      {% if totals.missed_count %}
+        Kept in history and ready to reschedule.
+      {% else %}
+        Nothing missed this week.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+      <span class="tag">Remaining</span>
+    </div>
+    <p class="stat-card__label">Still planned</p>
+    <p class="stat-card__value">{{ totals.remaining_hours|floatformat:"-1" }}<span class="stat-card__unit">h</span></p>
+    <p class="stat-card__note">{{ totals.remaining_count }} block{{ totals.remaining_count|pluralize }} left to complete.</p>
+  </div>
+</div>
+
+{% if has_sessions %}
+  <section class="week-board-wrap" aria-labelledby="week-board-heading">
+    <div class="section-head">
+      <h3 id="week-board-heading">The week at a glance</h3>
+      <p class="section-head__note">{{ week_lecture_count }} lecture{{ week_lecture_count|pluralize }} · {{ week_event_count }} calendar item{{ week_event_count|pluralize }}</p>
+    </div>
+
+    <div class="week-board">
+      {% for day in days %}
+        <article class="week-day{% if day.is_today %} is-today{% endif %}{% if day.is_weekend %} is-weekend{% endif %}" aria-labelledby="day-{{ day.date|date:'Ymd' }}">
+          <header class="week-day__head">
+            <div>
+              <span class="week-day__name" id="day-{{ day.date|date:'Ymd' }}">{{ day.short_label }}</span>
+              <span class="week-day__date">{{ day.date|date:"j M" }}</span>
+            </div>
+            <a class="week-day__open" href="{{ day.day_url }}" aria-label="Open {{ day.date|date:'l j F' }}">
+              {{ day.session_count }} block{{ day.session_count|pluralize }}
+            </a>
+          </header>
+
+          <p class="week-day__hours">{{ day.hours|floatformat:"-1" }} h planned</p>
+
+          {% if day.lectures %}
+            <ul class="week-day__lectures" aria-label="Lectures">
+              {% for lecture in day.lectures %}
+                <li>
+                  <span class="course-dot" style="--course-colour: {{ lecture.course.colour }};" aria-hidden="true"></span>
+                  <span>{{ lecture.course.code }} · {{ lecture.start_time|time:"H:i" }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if day.sessions %}
+            <ul class="week-day__sessions">
+              {% for row in day.sessions %}
+                <li>
+                  <a class="study-chip" href="{% url 'planner:session_detail' row.session.pk %}" style="--course-colour: {{ row.session.course.colour }};" aria-label="{{ row.session.title }}, {{ row.session.date|date:'l' }} {{ row.session.time_label }}, {{ row.session.status_label }}. Open details.">
+                    <span class="study-chip__time">{{ row.session.start_time|time:"H:i" }}–{{ row.session.end_time|time:"H:i" }}</span>
+                    <span class="study-chip__title">{{ row.session.title }}</span>
+                    <span class="study-chip__foot">
+                      <span class="study-chip__course">{{ row.session.course.code }}</span>
+                      {% include "planner/_status.html" with session=row.session %}
+                    </span>
+                    {% if row.conflicts %}
+                      <span class="conflict-flag" title="{{ row.conflicts.0.label }}">
+                        {% include "partials/icon.html" with name="warning" %}
+                        Conflict
+                      </span>
+                    {% endif %}
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="week-day__empty">No study blocks.</p>
+          {% endif %}
+
+          {% if day.events %}
+            <p class="week-day__events">{{ day.events|length }} calendar item{{ day.events|length|pluralize }}</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% else %}
+  <section class="onboarding panel" aria-labelledby="planner-start">
+    <div class="onboarding__icon" aria-hidden="true">{% include "partials/icon.html" with name="planner" %}</div>
+    <div class="onboarding__copy">
+      <p class="eyebrow">Start here</p>
+      <h3 id="planner-start">Give this week a shape</h3>
+      <p>
+        Plan a one-off block or a weekly study habit. The planner checks your
+        timetable, calendar events and other study blocks before it saves, so
+        you can see where the time actually fits.
+      </p>
+      <div class="onboarding__actions">
+        <a class="btn btn--primary" href="{% url 'planner:session_create' %}">
+          {% include "partials/icon.html" with name="plus" %}
+          Plan your first block
+        </a>
+        <a class="btn btn--ghost" href="{% url 'academics:timetable' %}">
+          {% include "partials/icon.html" with name="timetable" %}
+          Review timetable
+        </a>
+      </div>
+    </div>
+    <div class="onboarding__schema" aria-label="What a study block contains">
+      <p class="eyebrow">A good block</p>
+      <div class="schema-row schema-row--head">
+        <span>course</span><span>time</span><span>focus</span>
+      </div>
+      <div class="schema-row"><span>EE321</span><span>18:00–19:30</span><span>Problem set 3</span></div>
+      <div class="schema-row"><span>EE311</span><span>09:00–10:00</span><span>Review worked examples</span></div>
+    </div>
+  </section>
+{% endif %}
+
+<div class="split-grid">
+  <section class="panel" aria-labelledby="workload-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Workload</p>
+        <h3 id="workload-heading">Study time by course</h3>
+      </div>
+      <span class="tag">This week</span>
+    </div>
+
+    {% if workload %}
+      <ul class="workload-list">
+        {% for row in workload %}
+          <li class="workload-item">
+            <div class="workload-item__top">
+              <span class="course-code">
+                <span class="course-dot" style="--course-colour: {{ row.course.colour }};" aria-hidden="true"></span>
+                {{ row.course.code }}
+              </span>
+              <span class="workload-item__hours">{{ row.planned_hours|floatformat:"-1" }} h planned</span>
+            </div>
+            <div class="workload-bar" role="img" aria-label="{{ row.course.code }}: {{ row.planned_hours|floatformat:'-1' }} planned hours">
+              <span style="width: {{ row.bar_percent }}%; --course-colour: {{ row.course.colour }};"></span>
+            </div>
+            <p class="table-note">
+              {{ row.session_count }} block{{ row.session_count|pluralize }} ·
+              {{ row.completed_hours|floatformat:"-1" }} h completed
+              {% if row.missed_minutes %} · {{ row.missed_hours|floatformat:"-1" }} h missed{% endif %}
+            </p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state empty-state--compact">
+        <div class="orbit orbit--small" aria-hidden="true">
+          <span class="orbit__ring"></span>
+          <span class="orbit__core">{% include "partials/icon.html" with name="analytics" %}</span>
+        </div>
+        <h4>No workload yet</h4>
+        <p>Plan a block and the course split will appear here.</p>
+        <a class="btn btn--primary btn--small" href="{% url 'planner:session_create' %}">Plan study</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="panel panel--quiet" aria-labelledby="planner-rules-heading">
+    <p class="eyebrow">How tracking works</p>
+    <h3 id="planner-rules-heading">Time, not mastery</h3>
+    <p class="panel__text">
+      A completed block records the time you spent. It is a planning signal, not
+      a grade, and it never means the subject is mastered.
+    </p>
+    <ul class="rules-list">
+      <li>Planned hours include planned, completed and missed blocks.</li>
+      <li>Cancelled blocks and replaced originals are left out of the workload.</li>
+      <li>Clashes with lectures, calendar events or other study blocks are flagged.</li>
+      <li>Missed blocks stay in history and are only rescheduled with your approval.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

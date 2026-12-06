@@ -1,0 +1,15 @@
+{% load static %}
+<nav class="academic-tabs" aria-label="CR notebook, quick capture and experience journal">
+  <a class="academic-tab{% if journal_tab == 'notebook' %} is-active{% endif %}" href="{% url 'journal:notebook_list' %}"{% if journal_tab == 'notebook' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="notebook" %}
+    <span>CR Notebook</span>
+  </a>
+  <a class="academic-tab{% if journal_tab == 'capture' %} is-active{% endif %}" href="{% url 'journal:capture_list' %}"{% if journal_tab == 'capture' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="capture" %}
+    <span>Quick Capture</span>
+  </a>
+  <a class="academic-tab{% if journal_tab == 'journal' %} is-active{% endif %}" href="{% url 'journal:activity_list' %}"{% if journal_tab == 'journal' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="journal" %}
+    <span>Experience Journal</span>
+  </a>
+</nav>

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications{% endblock %}
+{% block eyebrow %}Reminders and delivery history{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block content %}
+{% include "notifications/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">In-app history</p>
+    <h2>Notification history</h2>
+    <p class="page-head__lead">
+      Every reminder the scheduler creates is listed here, whether it was pushed,
+      skipped or failed. Reminders are produced on the server — granting browser
+      permission on its own never schedules anything.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <form method="post" action="{% url 'notifications:read_all' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn btn--ghost btn--small" type="submit">
+        {% include "partials/icon.html" with name="check" %}
+        Mark all read
+      </button>
+    </form>
+    <a class="btn btn--primary btn--small" href="{% url 'notifications:devices' %}">
+      {% include "partials/icon.html" with name="device" %}
+      Manage devices
+    </a>
+  </div>
+</div>
+
+{% if not push_ready %}
+  <div class="alert alert--warning" role="alert">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <p class="alert__text">
+      Push delivery is not configured on this server: the VAPID key pair is
+      missing. Reminders are still recorded here, but nothing can be pushed to a
+      device until the keys are set.
+    </p>
+  </div>
+{% endif %}
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="bell" %}</span>
+      <span class="tag">All</span>
+    </div>
+    <p class="stat-card__label">Reminders recorded</p>
+    <p class="stat-card__value">{{ total_count }}</p>
+    <p class="stat-card__note">{{ unread_count }} unread.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="clock" %}</span>
+      <span class="tag">Queued</span>
+    </div>
+    <p class="stat-card__label">Pending</p>
+    <p class="stat-card__value">{{ pending_count }}</p>
+    <p class="stat-card__note">Waiting for their scheduled time or a retry.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+      <span class="tag">Delivered</span>
+    </div>
+    <p class="stat-card__label">Sent</p>
+    <p class="stat-card__value">{{ sent_count }}</p>
+    <p class="stat-card__note">{{ device_count }} active device{{ device_count|pluralize }}.</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+      <span class="tag">Attention</span>
+    </div>
+    <p class="stat-card__label">Skipped or failed</p>
+    <p class="stat-card__value">{{ problem_count }}</p>
+    <p class="stat-card__note">Open a reminder to see the reason.</p>
+  </div>
+</div>
+
+<form class="filter-bar filter-bar--wrap" method="get" action="{% url 'notifications:list' %}">
+  <label class="filter-bar__field filter-bar__field--wide">
+    <span class="toolbar__label">Search</span>
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Title or message">
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Category</span>
+    <select class="input input--select" name="category">
+      <option value="">All categories</option>
+      {% for value, label in category_choices %}
+        <option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field">
+    <span class="toolbar__label">Status</span>
+    <select class="input input--select" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-bar__field filter-bar__field--check">
+    <span class="toolbar__label">Unread only</span>
+    <input type="checkbox" name="unread" value="1"{% if unread_only %} checked{% endif %}>
+  </label>
+  <div class="filter-bar__actions">
+    <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+    {% if query or selected_status or selected_category or unread_only %}
+      <a class="toolbar__reset" href="{% url 'notifications:list' %}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if notifications %}
+  <ul class="notif-list">
+    {% for notification in notifications %}
+      <li class="notif-item{% if notification.is_unread %} notif-item--unread{% endif %} notif-item--{{ notification.status }}">
+        <span class="notif-item__icon" aria-hidden="true">
+          {% if notification.status == 'sent' %}
+            {% include "partials/icon.html" with name="check-circle" %}
+          {% elif notification.status == 'pending' %}
+            {% include "partials/icon.html" with name="clock" %}
+          {% elif notification.status == 'skipped' %}
+            {% include "partials/icon.html" with name="bell-off" %}
+          {% else %}
+            {% include "partials/icon.html" with name="warning" %}
+          {% endif %}
+        </span>
+        <div class="notif-item__body">
+          <div class="notif-item__top">
+            <span class="tag tag--category">{{ notification.category_label }}</span>
+            <span class="state state--{{ notification.status }}"><span class="state__dot" aria-hidden="true"></span>{{ notification.status_label }}</span>
+            {% if notification.is_unread %}<span class="tag">New</span>{% endif %}
+          </div>
+          <p class="notif-item__title">
+            <a class="text-link" href="{% url 'notifications:detail' notification.pk %}">{{ notification.title }}</a>
+          </p>
+          {% if notification.body %}<p class="notif-item__text">{{ notification.body }}</p>{% endif %}
+          <p class="notif-item__meta">
+            Scheduled {{ notification.scheduled_for|date:"D j M Y, H:i" }}
+            {% if notification.sent_at %} · Sent {{ notification.sent_at|date:"H:i" }}{% endif %}
+            {% if notification.attempts %} · {{ notification.attempts }} attempt{{ notification.attempts|pluralize }}{% endif %}
+          </p>
+        </div>
+        <div class="notif-item__actions">
+          {% if notification.is_unread %}
+            <form method="post" action="{% url 'notifications:read' notification.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn--ghost btn--small" type="submit">Mark read</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'notifications:unread' notification.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn--ghost btn--small" type="submit">Unread</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state">
+    <div class="orbit" aria-hidden="true">
+      <span class="orbit__ring"></span>
+      <span class="orbit__core">{% include "partials/icon.html" with name="bell" %}</span>
+    </div>
+    <h4>No notifications yet</h4>
+    <p>
+      Once the scheduler runs and a device is subscribed, lecture, study,
+      deadline, CR follow-up, task, briefing and review reminders appear here.
+    </p>
+    <a class="btn btn--primary btn--small" href="{% url 'notifications:preferences' %}">
+      {% include "partials/icon.html" with name="settings" %}
+      Set your preferences
+    </a>
+  </div>
+{% endif %}
+{% endblock %}

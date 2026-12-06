@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Import Timetable{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}Import Timetable{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'academics:timetable' %}">My Timetable</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Import Excel</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Excel importer</p>
+    <h2>Upload your timetable workbook</h2>
+    <p class="page-head__lead">
+      Use an <strong>.xlsx</strong> file with the columns <code>course_code</code>,
+      <code>day</code>, <code>venue</code> and <code>time</code>. Every row is
+      checked before anything is saved.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'academics:sample_template' %}">
+      {% include "partials/icon.html" with name="download" %}
+      Download sample .xlsx
+    </a>
+  </div>
+</div>
+
+<div class="import-layout">
+  <section class="panel" aria-labelledby="upload-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Step 1</p>
+        <h3 id="upload-heading">Choose a workbook</h3>
+      </div>
+      <span class="tag">.xlsx only</span>
+    </div>
+
+    <form class="form" method="post" enctype="multipart/form-data" action="{% url 'academics:import_upload' %}">
+      {% csrf_token %}
+      <label class="file-drop" for="workbook-input">
+        <span class="file-drop__icon" aria-hidden="true">{% include "partials/icon.html" with name="upload" %}</span>
+        <span class="file-drop__title" data-file-name>Choose an .xlsx workbook</span>
+        <span class="file-drop__hint">Maximum 5 MB. The first sheet is read.</span>
+        <input class="visually-hidden" id="workbook-input" name="workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required data-file-input>
+      </label>
+
+      <div class="import-checks">
+        <p><span class="check-dot" aria-hidden="true"></span> Required headers are validated</p>
+        <p><span class="check-dot" aria-hidden="true"></span> Weekdays and 24-hour times are checked</p>
+        <p><span class="check-dot" aria-hidden="true"></span> You see a preview before saving</p>
+      </div>
+
+      <button class="btn btn--primary btn--block" type="submit">
+        {% include "partials/icon.html" with name="eye" %}
+        Preview import
+      </button>
+    </form>
+
+    <p class="panel__footnote">
+      Nothing is imported yet. The next page shows valid rows, warnings and any
+      errors, and asks you to confirm merge or replace.
+    </p>
+  </section>
+
+  <section class="panel panel--quiet" aria-labelledby="format-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Format</p>
+        <h3 id="format-heading">What the file should look like</h3>
+      </div>
+    </div>
+
+    <div class="schema-table">
+      <div class="schema-row schema-row--head">
+        <span>course_code</span><span>day</span><span>venue</span><span>time</span>
+      </div>
+      <div class="schema-row"><span>EE321</span><span>Monday</span><span>Room 204</span><span>08:00-10:00</span></div>
+      <div class="schema-row"><span>EE311</span><span>Tuesday</span><span>Lab 2</span><span>10:00-12:00</span></div>
+      <div class="schema-row"><span>EE341</span><span>Wednesday</span><span>Room 105</span><span>14:00-16:00</span></div>
+    </div>
+
+    <ul class="rules-list">
+      <li><strong>course_code</strong> — 2–20 letters, numbers, hyphens or underscores, starting with a letter.</li>
+      <li><strong>day</strong> — Monday to Friday. Abbreviations such as <em>Mon</em> are accepted.</li>
+      <li><strong>venue</strong> — a room or lab. New venues are created automatically after confirmation.</li>
+      <li><strong>time</strong> — a 24-hour range inside 07:00–20:00, for example <code>08:00-10:00</code>.</li>
+    </ul>
+
+    <p class="inline-note">
+      New course codes are created automatically with the code as the course name,
+      so you can give them proper names on the <a class="text-link" href="{% url 'academics:course_list' %}">Courses page</a> afterwards.
+    </p>
+  </section>
+</div>
+{% endblock %}

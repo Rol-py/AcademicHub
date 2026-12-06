@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit task{% else %}New task{% endif %}{% endblock %}
+{% block eyebrow %}Tasks and projects{% endblock %}
+{% block page_title %}{% if is_edit %}Edit task{% else %}New task{% endif %}{% endblock %}
+
+{% block content %}
+{% include "tasks/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'tasks:home' %}">Tasks</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  {% if is_edit %}
+    <a href="{{ task.get_absolute_url }}">{{ task.title }}</a>
+    <span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <span aria-current="page">Edit</span>
+  {% else %}
+    <span aria-current="page">New task</span>
+  {% endif %}
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{% if is_edit %}Update the task{% else %}Add something to finish{% endif %}</p>
+    <h2>{% if is_edit %}Adjust “{{ task.title }}”{% else %}What needs to be done?{% endif %}</h2>
+    <p class="page-head__lead">
+      Give it a clear title and, if it helps, a deadline, a priority and a link to
+      the course or project it belongs to.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="task-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Task details</p>
+        <h3 id="task-form-heading">{% if is_edit %}Editing an existing task{% else %}A new task{% endif %}</h3>
+      </div>
+      {% if is_edit %}<span class="tag">Editing</span>{% else %}<span class="tag">New</span>{% endif %}
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.title %}
+      {% include "partials/form_field.html" with field=form.description %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.course %}
+        {% include "partials/form_field.html" with field=form.project %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.start_date %}
+        {% include "partials/form_field.html" with field=form.deadline %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.deadline_time %}
+        {% include "partials/form_field.html" with field=form.priority %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.status %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Create task{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% if is_edit %}{{ task.get_absolute_url }}{% else %}{% url 'tasks:home' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">How tasks work</p>
+    <h3>What belongs here</h3>
+    <ul class="rules-list">
+      <li>Coursework, submissions, readings and revision to complete.</li>
+      <li>Steps inside a project, or inside a larger task as a subtask.</li>
+      <li>Personal admin with a date you want to hold yourself to.</li>
+    </ul>
+    <p class="panel__text">
+      Lectures, calendar events and study blocks are tracked elsewhere and are not
+      duplicated here. Completing a task records the date it was finished.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Remove this task permanently.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'tasks:delete' task.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete task
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

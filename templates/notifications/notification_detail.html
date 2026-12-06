@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{{ notification.title }}{% endblock %}
+{% block eyebrow %}Notification detail{% endblock %}
+{% block page_title %}Notification{% endblock %}
+
+{% block content %}
+{% include "notifications/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ notification.category_label }}</p>
+    <h2>{{ notification.title }}</h2>
+    <p class="page-head__lead">{{ notification.body }}</p>
+  </div>
+  <div class="page-head__actions">
+    {% if notification.url %}
+      <a class="btn btn--primary btn--small" href="{{ notification.url }}">
+        {% include "partials/icon.html" with name="arrow-right" %}
+        Open in app
+      </a>
+    {% endif %}
+    <a class="btn btn--ghost btn--small" href="{% url 'notifications:list' %}">Back to history</a>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Delivery</p>
+        <h3>Status and attempts</h3>
+      </div>
+      <span class="state state--{{ notification.status }}"><span class="state__dot" aria-hidden="true"></span>{{ notification.status_label }}</span>
+    </div>
+    <dl class="detail-list">
+      <div class="detail-list__row">
+        <dt>Category</dt>
+        <dd>{{ notification.category_label }}</dd>
+      </div>
+      <div class="detail-list__row">
+        <dt>Scheduled for</dt>
+        <dd>{{ notification.scheduled_for|date:"D j M Y, H:i" }}</dd>
+      </div>
+      <div class="detail-list__row">
+        <dt>Sent</dt>
+        <dd>{% if notification.sent_at %}{{ notification.sent_at|date:"D j M Y, H:i" }}{% else %}Not sent{% endif %}</dd>
+      </div>
+      <div class="detail-list__row">
+        <dt>Attempts</dt>
+        <dd>{{ notification.attempts }}</dd>
+      </div>
+      <div class="detail-list__row">
+        <dt>Read</dt>
+        <dd>{% if notification.is_read %}Yes{% else %}No{% endif %}</dd>
+      </div>
+      <div class="detail-list__row">
+        <dt>Dedupe key</dt>
+        <dd><code>{{ notification.dedupe_key }}</code></dd>
+      </div>
+    </dl>
+    {% if notification.last_error %}
+      <div class="alert alert--warning" role="alert">
+        <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+        <p class="alert__text">{{ notification.last_error }}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Per device</p>
+        <h3>Delivery attempts</h3>
+      </div>
+      <span class="tag">{{ deliveries|length }} device{{ deliveries|length|pluralize }}</span>
+    </div>
+    {% if deliveries %}
+      <ul class="aside-list">
+        {% for delivery in deliveries %}
+          <li class="aside-list__item">
+            <span class="state state--{{ delivery.status }}"><span class="state__dot" aria-hidden="true"></span>{{ delivery.status_label }}</span>
+            <div>
+              <p class="aside-list__title">{{ delivery.subscription.display_label }}</p>
+              <p class="aside-list__meta">
+                {{ delivery.attempts }} attempt{{ delivery.attempts|pluralize }}
+                {% if delivery.http_status %} · HTTP {{ delivery.http_status }}{% endif %}
+                {% if delivery.sent_at %} · {{ delivery.sent_at|date:"H:i" }}{% endif %}
+              </p>
+              {% if delivery.error %}<p class="aside-list__meta text-warning">{{ delivery.error }}</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="table-note">
+        No device attempts were recorded. This happens when push is switched off,
+        no device is subscribed, or the VAPID keys are missing on the server.
+      </p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

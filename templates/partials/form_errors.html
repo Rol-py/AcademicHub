@@ -1,0 +1,8 @@
+{% if form.non_field_errors %}
+  <div class="alert alert--error" role="alert">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <div class="alert__text">
+      {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  </div>
+{% endif %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }}{% endblock %}
+{% block eyebrow %}Tasks and projects{% endblock %}
+{% block page_title %}Project{% endblock %}
+
+{% block content %}
+{% include "tasks/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'tasks:project_list' %}">Projects</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ project.name }}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">
+      {{ project.priority_label }} priority
+      {% if project.is_archived %} · Archived{% endif %}
+    </p>
+    <h2>{{ project.name }}</h2>
+    <p class="page-head__lead">
+      <span class="state state--{{ project.status_css }}"><span class="state__dot" aria-hidden="true"></span>{{ project.status_label }}</span>
+      · {{ project.target_label }}
+      {% if project.is_overdue %}<span class="text-warning"> · past target</span>{% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'tasks:project_update' project.pk %}">
+      {% include "partials/icon.html" with name="edit" %}
+      Edit project
+    </a>
+    <a class="btn btn--primary" href="{% url 'tasks:create' %}?project={{ project.pk }}">
+      {% include "partials/icon.html" with name="plus" %}
+      Add task
+    </a>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="project-progress-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Progress</p>
+      <h3 id="project-progress-heading">{{ project.progress_percent }}% complete</h3>
+    </div>
+    <span class="tag">{{ project.completed_task_count }}/{{ project.task_count }} tasks done</span>
+  </div>
+  <div class="progress" role="img" aria-label="{{ project.progress_percent }} percent of tasks complete">
+    <span class="progress__bar" style="width: {{ project.progress_percent }}%;"></span>
+  </div>
+
+  <dl class="detail-list">
+    <div class="detail-list__row">
+      <dt>Outstanding</dt>
+      <dd>{{ project.outstanding_task_count }} task(s) still open{% if project.overdue_task_count %} · {{ project.overdue_task_count }} overdue{% endif %}</dd>
+    </div>
+    <div class="detail-list__row">
+      <dt>Start date</dt>
+      <dd>{% if project.start_date %}{{ project.start_date|date:"l, j F Y" }}{% else %}Not set{% endif %}</dd>
+    </div>
+    <div class="detail-list__row">
+      <dt>Target date</dt>
+      <dd>{% if project.target_date %}{{ project.target_date|date:"l, j F Y" }}{% else %}Not set{% endif %}</dd>
+    </div>
+    <div class="detail-list__row">
+      <dt>Next deadline</dt>
+      <dd>{% if project.next_deadline %}{{ project.next_deadline.deadline_label }} · {{ project.next_deadline.title }}{% else %}No outstanding deadlines{% endif %}</dd>
+    </div>
+  </dl>
+
+  {% if project.description %}
+    <div class="detail-objective">
+      <p class="eyebrow">Description</p>
+      <div class="prose">{{ project.description|linebreaks }}</div>
+    </div>
+  {% endif %}
+</section>
+
+{% for column in columns %}
+  {% if column.tasks %}
+    <section class="panel" aria-labelledby="column-{{ column.key }}">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">{{ column.tasks|length }} task(s)</p>
+          <h3 id="column-{{ column.key }}">{{ column.label }}</h3>
+        </div>
+      </div>
+      <ul class="record-list">
+        {% for task in column.tasks %}
+          <li class="record-item record-item--{{ task.priority_css }}">
+            <span class="record-item__rail" aria-hidden="true"></span>
+            <div class="record-item__body">
+              <div class="record-item__top">
+                <a class="record-item__title" href="{{ task.get_absolute_url }}">{{ task.title }}</a>
+                <span class="priority priority--{{ task.priority_css }}">{{ task.priority_label }}</span>
+                {% if task.course %}<span class="tag">{{ task.course.code }}</span>{% endif %}
+                {% if task.due_state %}<span class="follow-up-chip follow-up-chip--{{ task.due_state }}">{{ task.deadline_label }}</span>{% endif %}
+              </div>
+              {% if task.has_subtasks %}
+                <p class="record-item__meta">{{ task.completed_subtask_count }}/{{ task.subtask_count }} subtasks done</p>
+              {% endif %}
+            </div>
+            <div class="record-item__actions">
+              {% if task.is_open %}
+                <form method="post" action="{% url 'tasks:status' task.pk 'completed' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ project.get_absolute_url }}">
+                  <button class="icon-btn icon-btn--subtle" type="submit" title="Mark complete" aria-label="Mark complete">
+                    {% include "partials/icon.html" with name="check" %}
+                  </button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'tasks:status' task.pk 'not_started' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ project.get_absolute_url }}">
+                  <button class="icon-btn icon-btn--subtle" type="submit" title="Reopen" aria-label="Reopen">
+                    {% include "partials/icon.html" with name="refresh" %}
+                  </button>
+                </form>
+              {% endif %}
+              <a class="icon-btn icon-btn--subtle" href="{% url 'tasks:update' task.pk %}" title="Edit task" aria-label="Edit task">
+                {% include "partials/icon.html" with name="edit" %}
+              </a>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endfor %}
+
+{% if not project.task_count %}
+  <section class="panel empty-panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="tasks" %}</span>
+      </div>
+      <h4>No tasks in this project yet</h4>
+      <p>Add the first task and it will appear here, grouped by its status.</p>
+      <a class="btn btn--primary" href="{% url 'tasks:create' %}?project={{ project.pk }}">Add a task</a>
+    </div>
+  </section>
+{% endif %}
+
+<div class="form-actions">
+  <form method="post" action="{% url 'tasks:project_archive' project.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ project.get_absolute_url }}">
+    <button class="btn btn--ghost btn--small" type="submit">
+      {% include "partials/icon.html" with name="archive" %}
+      {% if project.is_archived %}Restore project{% else %}Archive project{% endif %}
+    </button>
+  </form>
+  <a class="btn btn--danger btn--small" href="{% url 'tasks:project_delete' project.pk %}">
+    {% include "partials/icon.html" with name="trash" %}
+    Delete project
+  </a>
+</div>
+{% endblock %}

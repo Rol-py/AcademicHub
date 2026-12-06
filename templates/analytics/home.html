@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics{% endblock %}
+{% block eyebrow %}Progress and reflection{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Analytics</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Honest numbers</p>
+    <h2>Study and activity summary</h2>
+    <p class="page-head__lead">
+      These figures describe time set aside and work recorded — not how well a
+      subject is understood. Attendance and study hours are never treated as
+      mastery.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'analytics:review' %}">
+      {% include "partials/icon.html" with name="moon" %}
+      Evening review
+    </a>
+  </div>
+</div>
+
+<div class="segmented" role="tablist" aria-label="Summary window">
+  {% for item in periods %}
+    <a class="segmented__item{% if item.key == active_period %} is-active{% endif %}"
+       href="?period={{ item.key }}"
+       role="tab"
+       {% if item.key == active_period %}aria-current="true"{% endif %}>{{ item.label }}</a>
+  {% endfor %}
+</div>
+
+<section aria-labelledby="headline-heading">
+  <div class="section-head">
+    <h3 id="headline-heading">Daily, weekly and monthly</h3>
+    <p class="section-head__note">{{ summary.range_label }} · switch windows above</p>
+  </div>
+  <div class="stat-grid">
+    {% for row in headlines %}
+      <a class="stat-card stat-card--link{% if row.period == active_period %} is-selected{% endif %}" href="?period={{ row.period }}">
+        <div class="stat-card__top">
+          <span class="stat-card__icon">{% include "partials/icon.html" with name="analytics" %}</span>
+          <span class="tag">{{ row.label }}</span>
+        </div>
+        <p class="stat-card__label">Study completed</p>
+        <p class="stat-card__value">{{ row.completed_hours|floatformat:"-1" }}<span class="stat-card__unit">h</span></p>
+        <p class="stat-card__note">
+          {{ row.completion_percent }}% of {{ row.planned_hours|floatformat:"-1" }} h planned ·
+          {{ row.lectures_completed }} lecture{{ row.lectures_completed|pluralize }} attended ·
+          {{ row.missed }} missed item{{ row.missed|pluralize }} ·
+          {{ row.tasks_completed }} task{{ row.tasks_completed|pluralize }} done
+        </p>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if not summary.has_data %}
+  <section class="panel">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="analytics" %}</span>
+      </div>
+      <h4>Nothing recorded in this window</h4>
+      <p>Plan a study block, record an activity or add a calendar event, and the summary fills in here.</p>
+      <a class="btn btn--primary btn--small" href="{% url 'planner:session_create' %}">Plan study</a>
+    </div>
+  </section>
+{% endif %}
+
+<div class="split-grid">
+  <section class="panel" aria-labelledby="study-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Study time</p>
+        <h3 id="study-heading">Planned versus completed</h3>
+      </div>
+      <span class="tag">{{ summary.range_label }}</span>
+    </div>
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Planned blocks</dt>
+        <dd>{{ summary.study.planned_sessions }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Completed blocks</dt>
+        <dd>{{ summary.study.completed_count }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Missed blocks</dt>
+        <dd>{{ summary.study.missed_count }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Planned hours</dt>
+        <dd>{{ summary.study.planned_hours|floatformat:"-1" }} h</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Completed hours</dt>
+        <dd>{{ summary.study.completed_hours|floatformat:"-1" }} h</dd>
+      </div>
+    </dl>
+    <div class="progress" role="img" aria-label="{{ summary.study.completion_percent }}% of committed study time completed">
+      <span class="progress__bar" style="width: {{ summary.study.completion_percent }}%;"></span>
+    </div>
+    <p class="table-note">{{ summary.study.completion_percent }}% of committed time completed. Time, not mastery.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="lecture-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Lectures</p>
+        <h3 id="lecture-heading">Attendance tracked</h3>
+      </div>
+      <span class="tag">{{ summary.lecture.total }} lecture{{ summary.lecture.total|pluralize }}</span>
+    </div>
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Marked attended</dt>
+        <dd>{{ summary.lecture.completed }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Pending outcome</dt>
+        <dd>{{ summary.lecture.pending }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Missed</dt>
+        <dd>{{ summary.lecture.missed }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Cancelled</dt>
+        <dd>{{ summary.lecture.cancelled }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>From your timetable</dt>
+        <dd>{{ summary.lecture.tracked }}</dd>
+      </div>
+    </dl>
+    <div class="progress" role="img" aria-label="{{ summary.lecture.attendance_percent }}% of recorded lectures attended">
+      <span class="progress__bar" style="width: {{ summary.lecture.attendance_percent }}%;"></span>
+    </div>
+    <p class="table-note">
+      Lecture outcomes are journal activities, so they count towards your daily activities too.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="missed-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Attention</p>
+        <h3 id="missed-heading">Missed activities</h3>
+      </div>
+      <span class="tag">{{ summary.missed_total }} total</span>
+    </div>
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Missed study blocks</dt>
+        <dd>{{ summary.study.missed_count }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Missed journal activities</dt>
+        <dd>{{ summary.activity_counts.missed }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Cancelled activities</dt>
+        <dd>{{ summary.activity_counts.cancelled }}</dd>
+      </div>
+    </dl>
+    <p class="table-note">
+      Missed and rescheduled records stay in history. Nothing here is deleted or
+      hidden to improve a number.
+    </p>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="workload-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Workload</p>
+      <h3 id="workload-heading">Study time by course</h3>
+    </div>
+    <span class="tag">{{ summary.range_label }}</span>
+  </div>
+  {% if summary.workload %}
+    <ul class="workload-list">
+      {% for row in summary.workload %}
+        <li class="workload-item">
+          <div class="workload-item__top">
+            <span class="course-code">
+              <span class="course-dot" style="--course-colour: {{ row.course.colour }};" aria-hidden="true"></span>
+              {{ row.course.code }}
+            </span>
+            <span class="workload-item__hours">{{ row.planned_hours|floatformat:"-1" }} h</span>
+          </div>
+          <div class="workload-bar" role="img" aria-label="{{ row.course.code }}: {{ row.planned_hours|floatformat:'-1' }} planned hours">
+            <span style="width: {{ row.bar_percent }}%; --course-colour: {{ row.course.colour }};"></span>
+          </div>
+          <p class="table-note">{{ row.completed_hours|floatformat:"-1" }} h completed · {{ row.missed_hours|floatformat:"-1" }} h missed · {{ row.session_count }} block{{ row.session_count|pluralize }}.</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="table-note">No study blocks were planned in this window.</p>
+  {% endif %}
+</section>
+
+<div class="split-grid">
+  <section class="panel" aria-labelledby="assignment-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Assignments</p>
+        <h3 id="assignment-heading">Assignments and deadlines</h3>
+      </div>
+      <span class="tag">{{ summary.assignments.total }} item{{ summary.assignments.total|pluralize }}</span>
+    </div>
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Completed</dt>
+        <dd>{{ summary.assignments.completed }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Upcoming</dt>
+        <dd>{{ summary.assignments.upcoming }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Past due</dt>
+        <dd>{{ summary.assignments.past }}</dd>
+      </div>
+    </dl>
+    {% if summary.assignments.items %}
+      <ul class="aside-list">
+        {% for event in summary.assignments.items %}
+          <li class="aside-list__item">
+            <span class="event-type event-type--{{ event.event_type }}">{{ event.type_label }}</span>
+            <div>
+              <p class="aside-list__title">
+                <a class="text-link" href="{% url 'academics:event_update' event.pk %}">{{ event.title }}</a>
+              </p>
+              <p class="aside-list__meta">
+                {{ event.date|date:"D j M" }}
+                {% if event.course %} · {{ event.course.code }}{% endif %}
+                · {% if event.completed_via_journal %}Completed{% else %}Not completed{% endif %}
+              </p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <p class="table-note">
+      Calendar items have no completion flag of their own, so an assignment counts
+      as completed only when a linked journal activity is completed.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="calendar-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Calendar</p>
+        <h3 id="calendar-heading">Academic calendar activity</h3>
+      </div>
+      <span class="tag">{{ summary.calendar.total }} event{{ summary.calendar.total|pluralize }}</span>
+    </div>
+    {% if summary.calendar.by_type %}
+      <ul class="metric-list">
+        {% for row in summary.calendar.by_type %}
+          <li class="metric-list__row">
+            <dt>{{ row.label }}</dt>
+            <dd>{{ row.total }}</dd>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="table-note">No calendar events fall in this window.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="split-grid">
+  <section class="panel" aria-labelledby="cr-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Class representative</p>
+        <h3 id="cr-heading">CR responsibilities</h3>
+      </div>
+      <span class="tag">{{ summary.cr.completed }} completed</span>
+    </div>
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Recorded</dt>
+        <dd>{{ summary.cr.total }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Still active</dt>
+        <dd>{{ summary.cr.active }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Resolved or archived</dt>
+        <dd>{{ summary.cr.completed }}</dd>
+      </div>
+    </dl>
+    <div class="progress" role="img" aria-label="{{ summary.cr.percent }}% of recorded CR duties closed">
+      <span class="progress__bar" style="width: {{ summary.cr.percent }}%;"></span>
+    </div>
+    <p class="table-note">
+      CR records are grouped by the date they were recorded; "completed" means the
+      status is resolved or archived.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="personal-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Personal</p>
+        <h3 id="personal-heading">Personal task progress</h3>
+      </div>
+      <span class="tag">{{ summary.personal_task.total|default:"0" }} task{{ summary.personal_task.total|default:"0"|pluralize }}</span>
+    </div>
+    {% if summary.personal_task %}
+      <dl class="metric-list">
+        <div class="metric-list__row">
+          <dt>Completed</dt>
+          <dd>{{ summary.personal_task.completed }}</dd>
+        </div>
+        <div class="metric-list__row">
+          <dt>Open</dt>
+          <dd>{{ summary.personal_task.open }}</dd>
+        </div>
+        <div class="metric-list__row">
+          <dt>Missed</dt>
+          <dd>{{ summary.personal_task.missed }}</dd>
+        </div>
+      </dl>
+    {% else %}
+      <p class="table-note">No personal tasks were recorded in this window.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="tasks-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Tasks and projects</p>
+      <h3 id="tasks-heading">Task throughput</h3>
+    </div>
+    <a class="text-link" href="{% url 'tasks:home' %}">Open tasks</a>
+  </div>
+  <div class="split-grid">
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Completed in window</dt>
+        <dd>{{ summary.tasks.completed }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Created in window</dt>
+        <dd>{{ summary.tasks.created }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Deadlines in window</dt>
+        <dd>{{ summary.tasks.deadline_in_window }}</dd>
+      </div>
+    </dl>
+    <dl class="metric-list">
+      <div class="metric-list__row">
+        <dt>Still open, due in window</dt>
+        <dd>{{ summary.tasks.open_in_window }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Overdue right now</dt>
+        <dd>{{ summary.tasks.overdue_open }}</dd>
+      </div>
+      <div class="metric-list__row">
+        <dt>Active projects</dt>
+        <dd>{{ summary.tasks.projects_active }}</dd>
+      </div>
+    </dl>
+  </div>
+  <p class="table-note">
+    Tasks are counted by the date they were created or completed. “Overdue right
+    now” is a live figure and is not limited to this window.
+  </p>
+</section>
+
+<div class="split-grid">
+  <section class="panel" aria-labelledby="group-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Collaboration</p>
+        <h3 id="group-heading">Group discussions</h3>
+      </div>
+      <span class="tag">{{ summary.group_discussion.total|default:"0" }} recorded</span>
+    </div>
+    {% if summary.group_discussion %}
+      <dl class="metric-list">
+        <div class="metric-list__row">
+          <dt>Completed</dt>
+          <dd>{{ summary.group_discussion.completed }}</dd>
+        </div>
+        <div class="metric-list__row">
+          <dt>Open</dt>
+          <dd>{{ summary.group_discussion.open }}</dd>
+        </div>
+        <div class="metric-list__row">
+          <dt>Missed</dt>
+          <dd>{{ summary.group_discussion.missed }}</dd>
+        </div>
+      </dl>
+    {% else %}
+      <p class="table-note">No group discussions were recorded in this window.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="practical-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Practical work</p>
+        <h3 id="practical-heading">Practical and engineering activities</h3>
+      </div>
+      <span class="tag">{{ summary.practical.total|default:"0" }} recorded</span>
+    </div>
+    {% if summary.practical %}
+      <dl class="metric-list">
+        <div class="metric-list__row">
+          <dt>Completed</dt>
+          <dd>{{ summary.practical.completed }}</dd>
+        </div>
+        <div class="metric-list__row">
+          <dt>Open</dt>
+          <dd>{{ summary.practical.open }}</dd>
+        </div>
+        <div class="metric-list__row">
+          <dt>Missed</dt>
+          <dd>{{ summary.practical.missed }}</dd>
+        </div>
+      </dl>
+    {% else %}
+      <p class="table-note">No practical sessions were recorded in this window.</p>
+    {% endif %}
+    <p class="table-note">
+      There is no separate "engineering" activity type. Practical and engineering
+      work is recorded under the Practical session type and appears in the
+      breakdown below.
+    </p>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="breakdown-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Journal</p>
+      <h3 id="breakdown-heading">Activity by type</h3>
+    </div>
+    <span class="tag">{{ summary.activity_total }} activit{{ summary.activity_total|pluralize:"y,ies" }}</span>
+  </div>
+  {% if summary.activity_breakdown %}
+    <ul class="workload-list">
+      {% for row in summary.activity_breakdown %}
+        <li class="workload-item">
+          <div class="workload-item__top">
+            <span>{{ row.label }}</span>
+            <span class="workload-item__hours">{{ row.total }}</span>
+          </div>
+          <div class="workload-bar" role="img" aria-label="{{ row.label }}: {{ row.total }} recorded">
+            <span style="width: {{ row.percent }}%;"></span>
+          </div>
+          <p class="table-note">{{ row.completed }} completed · {{ row.open }} open · {{ row.missed }} missed.</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="table-note">No journal activities were recorded in this window.</p>
+  {% endif %}
+</section>
+{% endblock %}

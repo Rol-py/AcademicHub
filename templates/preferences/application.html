@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · Application{% endblock %}
+{% block eyebrow %}Settings{% endblock %}
+{% block page_title %}Application preferences{% endblock %}
+
+{% block content %}
+{% include "preferences/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Application</p>
+    <h2>Workspace behaviour</h2>
+    <p class="page-head__lead">
+      Only settings that genuinely change what the workspace does are listed here.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="application-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Display</p>
+        <h3 id="application-form-heading">Application settings</h3>
+      </div>
+      <span class="tag">Saved</span>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      <div class="field{% if form.show_completed_tasks.errors %} has-error{% endif %}">
+        <label class="checkbox">
+          {{ form.show_completed_tasks }}
+          <span>{{ form.show_completed_tasks.label }}</span>
+        </label>
+        {% if form.show_completed_tasks.help_text %}<p class="field__hint">{{ form.show_completed_tasks.help_text }}</p>{% endif %}
+        {% for error in form.show_completed_tasks.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+      </div>
+
+      {% include "partials/form_field.html" with field=form.default_landing_page %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          Save application preferences
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Why so few?</p>
+    <h3>Everything here takes effect</h3>
+    <p class="panel__text">
+      A preference is only offered when the code that acts on it exists. There are
+      no toggles that quietly do nothing.
+    </p>
+    <ul class="rules-list">
+      <li>Completed tasks can be hidden from the default task list.</li>
+      <li>Signing in can land on the dashboard or on your tasks.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

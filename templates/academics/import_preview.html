@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Import Preview{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}Import Preview{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'academics:timetable' %}">My Timetable</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'academics:import_upload' %}">Import Excel</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Preview</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Step 2</p>
+    <h2>Review before you save</h2>
+    <p class="page-head__lead">
+      Workbook: <strong>{{ preview.filename }}</strong>. Nothing has been written to
+      your timetable yet.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% url 'academics:import_upload' %}">
+      {% include "partials/icon.html" with name="arrow-left" %}
+      Choose another file
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <article class="stat-card">
+    <p class="stat-card__label">Valid rows</p>
+    <p class="stat-card__value">{{ rows|length }}</p>
+    <p class="stat-card__note">Ready to save</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-card__label">Weekly hours</p>
+    <p class="stat-card__value">{{ preview.total_hours|floatformat:"-1" }}</p>
+    <p class="stat-card__note">Across the imported sessions</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-card__label">New courses</p>
+    <p class="stat-card__value">{{ preview.new_courses|length }}</p>
+    <p class="stat-card__note">Created only after confirmation</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-card__label">New venues</p>
+    <p class="stat-card__value">{{ preview.new_venues|length }}</p>
+    <p class="stat-card__note">Created only after confirmation</p>
+  </article>
+</div>
+
+{% if errors %}
+  <section class="alert alert--error alert--stacked" role="alert" aria-labelledby="import-errors">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <div class="alert__text">
+      <h3 id="import-errors">Fix these problems before importing</h3>
+      <ul class="alert-list">
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+{% endif %}
+
+{% if collisions %}
+  <section class="callout callout--warning" aria-labelledby="import-collisions">
+    <span class="callout__icon" aria-hidden="true">{% include "partials/icon.html" with name="info" %}</span>
+    <div>
+      <h3 id="import-collisions">Timetable collisions — warnings only</h3>
+      <p>These activities overlap. Every valid row will still be imported with its original details.</p>
+      <ul class="alert-list">
+        {% for collision in collisions %}<li>{{ collision }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+{% endif %}
+
+{% if warnings %}
+  <section class="callout callout--warning" aria-labelledby="import-warnings">
+    <span class="callout__icon" aria-hidden="true">{% include "partials/icon.html" with name="info" %}</span>
+    <div>
+      <h3 id="import-warnings">Things to know</h3>
+      <ul class="alert-list">
+        {% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+{% endif %}
+
+{% if preview.new_courses or preview.new_venues %}
+  <section class="callout" aria-labelledby="auto-create">
+    <span class="callout__icon" aria-hidden="true">{% include "partials/icon.html" with name="sparkle" %}</span>
+    <div>
+      <h3 id="auto-create">Will be created automatically</h3>
+      {% if preview.new_courses %}
+        <p><strong>Courses:</strong>
+          {% for code in preview.new_courses %}<span class="tag">{{ code }}</span> {% endfor %}
+        </p>
+      {% endif %}
+      {% if preview.new_venues %}
+        <p><strong>Venues:</strong>
+          {% for venue in preview.new_venues %}<span class="tag">{{ venue }}</span> {% endfor %}
+        </p>
+      {% endif %}
+      <p class="callout__note">Open the Courses page afterwards to add full course names, credits and lecturers.</p>
+    </div>
+  </section>
+{% endif %}
+
+<section class="panel" aria-labelledby="preview-table-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Parsed rows</p>
+      <h3 id="preview-table-heading">Valid sessions</h3>
+    </div>
+    {% if preview.duplicate_count %}
+      <span class="tag">{{ preview.duplicate_count }} match existing sessions</span>
+    {% endif %}
+  </div>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Row</th>
+            <th scope="col">Course</th>
+            <th scope="col">Day</th>
+            <th scope="col">Venue</th>
+            <th scope="col">Time</th>
+            <th scope="col">Duration</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td data-label="Row">{{ row.row_number }}</td>
+              <td data-label="Course"><strong>{{ row.course_code }}</strong></td>
+              <td data-label="Day">{{ row.day_label }}</td>
+              <td data-label="Venue">{{ row.venue }}</td>
+              <td data-label="Time">{{ row.time_label }}</td>
+              <td data-label="Duration">{{ row.duration_hours|floatformat:"-1" }} h</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="inline-note">No rows could be read from this workbook.</div>
+  {% endif %}
+</section>
+
+{% if is_valid %}
+  <section class="panel import-confirm" aria-labelledby="confirm-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Step 3</p>
+        <h3 id="confirm-heading">Confirm the import</h3>
+      </div>
+      <span class="tag">Nothing saved yet</span>
+    </div>
+
+    <form method="post" action="{% url 'academics:import_preview' %}" class="form" data-import-form>
+      {% csrf_token %}
+      <fieldset class="choice-group">
+        <legend class="field__label">How should these sessions be saved?</legend>
+
+        <label class="choice">
+          <input type="radio" name="mode" value="merge" checked data-import-mode>
+          <span>
+            <strong>Merge with my timetable</strong>
+            <small>Keep existing sessions and add every valid row from this workbook.</small>
+          </span>
+        </label>
+
+        <label class="choice">
+          <input type="radio" name="mode" value="replace" data-import-mode>
+          <span>
+            <strong>Replace my timetable</strong>
+            <small>Delete all existing timetable sessions first, then add these rows. This cannot be undone.</small>
+          </span>
+        </label>
+      </fieldset>
+
+      <label class="checkbox checkbox--warning" data-replace-ack>
+        <input type="checkbox" name="confirm_replace" value="on" data-replace-checkbox>
+        <span>I understand that replacing deletes every existing timetable session.</span>
+      </label>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check-circle" %}
+          Confirm import
+        </button>
+      </div>
+    </form>
+
+    <form method="post" action="{% url 'academics:import_cancel' %}" class="import-cancel">
+      {% csrf_token %}
+      <button class="btn btn--ghost" type="submit">Cancel import</button>
+    </form>
+  </section>
+{% else %}
+  <section class="panel import-blocked">
+    <div class="empty-state">
+      <div class="orbit" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="warning" %}</span>
+      </div>
+      <h4>Import paused</h4>
+      <p>Fix the errors above, then upload the corrected workbook. Your existing timetable has not changed.</p>
+      <a class="btn btn--primary" href="{% url 'academics:import_upload' %}">Choose another file</a>
+    </div>
+    <form method="post" action="{% url 'academics:import_cancel' %}" class="import-cancel">
+      {% csrf_token %}
+      <button class="btn btn--ghost" type="submit">Cancel import</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

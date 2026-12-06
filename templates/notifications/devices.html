@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Notification devices{% endblock %}
+{% block eyebrow %}Push subscriptions{% endblock %}
+{% block page_title %}Notification devices{% endblock %}
+
+{% block content %}
+{% include "notifications/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Android, Windows and any modern browser</p>
+    <h2>Devices and push subscriptions</h2>
+    <p class="page-head__lead">
+      Each browser that subscribes gets its own row here. Enabling notifications
+      only allows this browser to receive them; the server scheduler decides what
+      to send and when.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <form method="post" action="{% url 'notifications:test_push' %}">
+      {% csrf_token %}
+      <button class="btn btn--ghost btn--small" type="submit"{% if not push_ready or not active_count %} disabled{% endif %}>
+        {% include "partials/icon.html" with name="send" %}
+        Send test notification
+      </button>
+    </form>
+  </div>
+</div>
+
+{% if not push_ready %}
+  <div class="alert alert--warning" role="alert">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <p class="alert__text">
+      This server has no VAPID key pair, so push subscriptions cannot be created
+      or delivered. Add <code>VAPID_PUBLIC_KEY</code> and
+      <code>VAPID_PRIVATE_KEY</code> to <code>.env</code> and restart the server.
+    </p>
+  </div>
+{% endif %}
+
+<section class="panel push-panel" aria-labelledby="push-setup-heading"
+         data-push-setup
+         data-subscribe-url="{% url 'notifications:subscribe' %}"
+         data-unsubscribe-url="{% url 'notifications:unsubscribe' %}"
+         data-vapid-url="{% url 'notifications:vapid_key' %}"
+         data-vapid-key="{{ vapid_public_key }}"
+         data-ready="{{ push_ready|yesno:'true,false' }}">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">This browser</p>
+      <h3 id="push-setup-heading">Enable notifications on this device</h3>
+    </div>
+    <span class="pill pill--quiet" data-push-status>Checking…</span>
+  </div>
+  <p class="table-note">
+    Subscribing requires HTTPS (or localhost) and the browser's notification
+    permission. On Windows, Chrome and Edge both support Web Push; on Android,
+    Chrome and most browsers do. iPhone and iPad require the site to be added to
+    the Home Screen first.
+  </p>
+  <div class="push-panel__actions">
+    <button class="btn btn--primary btn--small" type="button" data-push-enable>
+      {% include "partials/icon.html" with name="bell" %}
+      Enable on this device
+    </button>
+    <button class="btn btn--ghost btn--small" type="button" data-push-disable hidden>
+      {% include "partials/icon.html" with name="bell-off" %}
+      Disable on this device
+    </button>
+    <p class="push-panel__message" data-push-message role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="devices-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Registered</p>
+      <h3 id="devices-heading">Subscribed devices</h3>
+    </div>
+    <span class="tag">{{ active_count }} active · {{ inactive_count }} inactive</span>
+  </div>
+
+  {% if subscriptions %}
+    <div class="data-table data-table--devices">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Device</th>
+            <th scope="col">Status</th>
+            <th scope="col">Last success</th>
+            <th scope="col">Last error</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for subscription in subscriptions %}
+            <tr>
+              <td>
+                <span class="device-cell">
+                  <span class="device-cell__icon" aria-hidden="true">{% include "partials/icon.html" with name="device" %}</span>
+                  <span>
+                    <strong>{{ subscription.display_label }}</strong>
+                    <small class="device-cell__host">{{ subscription.short_endpoint }}</small>
+                  </span>
+                </span>
+              </td>
+              <td>
+                {% if subscription.is_active %}
+                  <span class="state state--sent"><span class="state__dot" aria-hidden="true"></span>Active</span>
+                {% else %}
+                  <span class="state state--cancelled"><span class="state__dot" aria-hidden="true"></span>Inactive</span>
+                {% endif %}
+              </td>
+              <td>{% if subscription.last_success_at %}{{ subscription.last_success_at|date:"j M Y, H:i" }}{% else %}—{% endif %}</td>
+              <td class="device-cell__error">{{ subscription.last_error|default:"—"|truncatechars:60 }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn--ghost btn--small" href="{% url 'notifications:device_rename' subscription.pk %}">Rename</a>
+                  {% if subscription.is_active %}
+                    <form method="post" action="{% url 'notifications:device_deactivate' subscription.pk %}">
+                      {% csrf_token %}
+                      <button class="btn btn--ghost btn--small" type="submit">Deactivate</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{% url 'notifications:device_activate' subscription.pk %}">
+                      {% csrf_token %}
+                      <button class="btn btn--ghost btn--small" type="submit">Activate</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{% url 'notifications:device_delete' subscription.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn--danger btn--small" type="submit">Remove</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state empty-state--compact">
+      <div class="orbit orbit--small" aria-hidden="true">
+        <span class="orbit__ring"></span>
+        <span class="orbit__core">{% include "partials/icon.html" with name="device" %}</span>
+      </div>
+      <h4>No devices subscribed yet</h4>
+      <p>Use the button above on each device you want reminders pushed to.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/push.js' %}" defer></script>
+{% endblock %}

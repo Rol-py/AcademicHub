@@ -1,0 +1,15 @@
+{% load static %}
+<nav class="academic-tabs" aria-label="Notification history, preferences and devices">
+  <a class="academic-tab{% if notification_tab == 'history' %} is-active{% endif %}" href="{% url 'notifications:list' %}"{% if notification_tab == 'history' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="bell" %}
+    <span>History</span>
+  </a>
+  <a class="academic-tab{% if notification_tab == 'preferences' %} is-active{% endif %}" href="{% url 'notifications:preferences' %}"{% if notification_tab == 'preferences' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="settings" %}
+    <span>Preferences</span>
+  </a>
+  <a class="academic-tab{% if notification_tab == 'devices' %} is-active{% endif %}" href="{% url 'notifications:devices' %}"{% if notification_tab == 'devices' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="device" %}
+    <span>Devices</span>
+  </a>
+</nav>

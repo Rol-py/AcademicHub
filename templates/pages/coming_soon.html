@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ module.label }}{% endblock %}
+{% block eyebrow %}Planned module{% endblock %}
+{% block page_title %}{{ module.label }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{{ module.label }}</span>
+</nav>
+
+<div class="soon-layout">
+  <section class="panel soon-hero" aria-labelledby="soon-title">
+    <div class="soon-hero__top">
+      <span class="icon-tile icon-tile--lg">{% include "partials/icon.html" with name=module.icon %}</span>
+      <span class="pill pill--phase">Coming soon</span>
+    </div>
+
+    <h2 id="soon-title">{{ module.label }}</h2>
+    <p class="soon-hero__lead">{{ module.description }}</p>
+    <p class="soon-hero__note">
+      This destination is already part of your workspace navigation and has a permanent URL.
+      Its tools will be built in a later phase, after the foundation is approved.
+    </p>
+
+    <div class="soon-hero__actions">
+      <a class="btn btn--primary" href="{% url 'dashboard:home' %}">
+        Back to dashboard
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </a>
+      <span class="soon-hero__hint">{% include "partials/icon.html" with name="lock" %} Nothing to configure yet</span>
+    </div>
+  </section>
+
+  <aside class="panel roadmap" aria-labelledby="roadmap-heading">
+    <p class="eyebrow">Build status</p>
+    <h3 id="roadmap-heading">Phase 1 · Foundation</h3>
+
+    <ul class="roadmap__list">
+      <li class="is-done">
+        <span class="roadmap__dot" aria-hidden="true"></span>
+        <span>Secure authentication</span>
+        <span class="roadmap__state">Live</span>
+      </li>
+      <li class="is-done">
+        <span class="roadmap__dot" aria-hidden="true"></span>
+        <span>Responsive workspace shell</span>
+        <span class="roadmap__state">Live</span>
+      </li>
+      <li class="is-done">
+        <span class="roadmap__dot" aria-hidden="true"></span>
+        <span>Dashboard overview</span>
+        <span class="roadmap__state">Live</span>
+      </li>
+      <li class="is-next">
+        <span class="roadmap__dot" aria-hidden="true"></span>
+        <span>{{ module.label }}</span>
+        <span class="roadmap__state">Queued</span>
+      </li>
+    </ul>
+
+    <p class="roadmap__note">Module order follows the project roadmap and your approval after each phase.</p>
+  </aside>
+</div>
+
+<section class="panel preview" aria-labelledby="preview-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Layout preview</p>
+      <h3 id="preview-heading">A first look at the workspace</h3>
+    </div>
+    <span class="tag">Illustrative only</span>
+  </div>
+
+  <div class="skeleton-window" aria-hidden="true">
+    <div class="skeleton-window__bar">
+      <span class="skeleton-dot"></span>
+      <span class="skeleton-dot"></span>
+      <span class="skeleton-dot"></span>
+      <span class="skeleton-window__title"></span>
+    </div>
+    <div class="skeleton-window__body">
+      <div class="skeleton-side">
+        <span class="skeleton-line skeleton-line--80"></span>
+        <span class="skeleton-line"></span>
+        <span class="skeleton-line skeleton-line--70"></span>
+        <span class="skeleton-line skeleton-line--90"></span>
+        <span class="skeleton-line skeleton-line--60"></span>
+      </div>
+      <div class="skeleton-content">
+        <span class="skeleton-line skeleton-line--40 skeleton-line--tall"></span>
+        <div class="skeleton-cards">
+          <span class="skeleton-card"></span>
+          <span class="skeleton-card"></span>
+          <span class="skeleton-card"></span>
+        </div>
+        <span class="skeleton-line skeleton-line--100"></span>
+        <span class="skeleton-line skeleton-line--80"></span>
+        <span class="skeleton-line skeleton-line--65"></span>
+      </div>
+    </div>
+  </div>
+  <p class="preview__caption">The final layout will be designed when this module enters active development.</p>
+</section>
+{% endblock %}

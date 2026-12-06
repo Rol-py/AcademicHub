@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Lecturer{% else %}Add Lecturer{% endif %}{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Lecturer{% else %}Add Lecturer{% endif %}{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'academics:lecturer_list' %}">Lecturers</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}{{ lecturer.name }}{% else %}Add lecturer{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Teaching staff</p>
+    <h2>{% if is_edit %}Update {{ lecturer.name }}{% else %}Add a lecturer{% endif %}</h2>
+    <p class="page-head__lead">Only the name is required. Contact details are optional.</p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="lecturer-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Record</p>
+        <h3 id="lecturer-form-heading">{% if is_edit %}{{ lecturer.name }}{% else %}New lecturer{% endif %}</h3>
+      </div>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/form_field.html" with field=form.name %}
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.department %}
+        {% include "partials/form_field.html" with field=form.phone %}
+      </div>
+      {% include "partials/form_field.html" with field=form.email %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Add lecturer{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% url 'academics:lecturer_list' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Assignment</p>
+    <h3>Courses stay linked</h3>
+    <p class="panel__text">
+      Deleting a lecturer does not delete their courses. Those courses simply
+      become unassigned, and you can choose a new lecturer from the course form.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Delete this lecturer and remove them from any assigned courses.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'academics:lecturer_delete' lecturer.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete lecturer
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

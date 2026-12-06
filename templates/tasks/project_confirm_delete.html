@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Delete{% endblock %}
+{% block eyebrow %}Tasks and projects{% endblock %}
+{% block page_title %}Confirm Delete{% endblock %}
+
+{% block content %}
+{% include "tasks/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'tasks:project_list' %}">Projects</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Delete</span>
+</nav>
+
+<section class="panel confirm-panel" aria-labelledby="confirm-title">
+  <span class="confirm-panel__icon" aria-hidden="true">{% include "partials/icon.html" with name="trash" %}</span>
+  <p class="eyebrow">This action cannot be undone</p>
+  <h2 id="confirm-title">{{ title }}</h2>
+  <p class="confirm-panel__message">{{ message }}</p>
+
+  <div class="confirm-panel__object">
+    <span class="tag">Selected project</span>
+    <p>{{ object }}</p>
+    {% if task_count %}
+      <p class="table-note">{{ task_count }} task(s) will stay in your task list without a project.</p>
+    {% endif %}
+  </div>
+
+  <form method="post" class="form-actions form-actions--stacked">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button class="btn btn--danger" type="submit">
+        {% include "partials/icon.html" with name="trash" %}
+        Delete permanently
+      </button>
+      <a class="btn btn--ghost" href="{{ cancel_url }}">{{ cancel_label|default:"Cancel" }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

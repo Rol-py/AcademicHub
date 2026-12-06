@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · Academic{% endblock %}
+{% block eyebrow %}Settings{% endblock %}
+{% block page_title %}Academic preferences{% endblock %}
+
+{% block content %}
+{% include "preferences/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Academic</p>
+    <h2>Timezone and study defaults</h2>
+    <p class="page-head__lead">
+      These defaults seed new reminders and new tasks. They never overwrite a
+      value you have already set.
+    </p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="academic-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Defaults</p>
+        <h3 id="academic-form-heading">Academic settings</h3>
+      </div>
+      <span class="tag">{{ preference.get_default_timezone_display }}</span>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+
+      {% include "partials/form_field.html" with field=form.default_timezone %}
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.default_study_reminder_minutes %}
+      </div>
+
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.default_task_priority %}
+        {% include "partials/form_field.html" with field=form.default_task_status %}
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          Save academic preferences
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Where these apply</p>
+    <h3>Reminder and task defaults</h3>
+    <ul class="rules-list">
+      <li>The timezone seeds new notification preferences.</li>
+      <li>The study lead time seeds the study-session reminder.</li>
+      <li>The task priority and status pre-fill the new-task form.</li>
+    </ul>
+    <p class="panel__text">
+      Notification timings themselves live on the notifications page, together
+      with the categories, briefings, quiet hours and devices.
+    </p>
+    <a class="text-link panel__link" href="{% url 'notifications:preferences' %}">
+      Open notification preferences
+      {% include "partials/icon.html" with name="arrow-right" %}
+    </a>
+  </aside>
+</div>
+{% endblock %}

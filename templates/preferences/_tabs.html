@@ -1,0 +1,27 @@
+{% load static %}
+<nav class="academic-tabs" aria-label="Settings sections">
+  <a class="academic-tab{% if settings_tab == 'profile' %} is-active{% endif %}" href="{% url 'preferences:home' %}"{% if settings_tab == 'profile' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="user" %}
+    <span>Profile</span>
+  </a>
+  <a class="academic-tab{% if settings_tab == 'appearance' %} is-active{% endif %}" href="{% url 'preferences:appearance' %}"{% if settings_tab == 'appearance' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="sun" %}
+    <span>Appearance</span>
+  </a>
+  <a class="academic-tab{% if settings_tab == 'notifications' %} is-active{% endif %}" href="{% url 'preferences:notifications' %}"{% if settings_tab == 'notifications' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="bell" %}
+    <span>Notifications</span>
+  </a>
+  <a class="academic-tab{% if settings_tab == 'academic' %} is-active{% endif %}" href="{% url 'preferences:academic' %}"{% if settings_tab == 'academic' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="book" %}
+    <span>Academic</span>
+  </a>
+  <a class="academic-tab{% if settings_tab == 'application' %} is-active{% endif %}" href="{% url 'preferences:application' %}"{% if settings_tab == 'application' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="settings" %}
+    <span>Application</span>
+  </a>
+  <a class="academic-tab{% if settings_tab == 'password' %} is-active{% endif %}" href="{% url 'preferences:password' %}"{% if settings_tab == 'password' %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="lock" %}
+    <span>Password</span>
+  </a>
+</nav>

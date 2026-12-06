@@ -1,0 +1,50 @@
+{% load static %}
+<aside class="sidebar" id="sidebar" aria-label="Workspace sidebar">
+  <div class="sidebar__top">
+    <a class="brand" href="{% url 'dashboard:home' %}" data-tooltip="Academic Hub, Dashboard" aria-label="Academic Hub, go to dashboard">
+      <span class="brand__mark" aria-hidden="true">AH</span>
+      <span class="brand__text">
+        <strong>Academic Hub</strong>
+        <span>Student workspace</span>
+      </span>
+    </a>
+    <button type="button" class="icon-btn sidebar__close" data-nav-close aria-label="Close navigation">
+      {% include "partials/icon.html" with name="close" %}
+    </button>
+  </div>
+
+  <nav class="sidebar__nav" aria-label="Primary navigation">
+    <p class="nav-label">Workspace</p>
+    <ul class="nav-list">
+      {% for item in nav_items %}
+        <li>
+          <a class="nav-link{% if item.active %} is-active{% endif %}" href="{{ item.url }}"
+             data-tooltip="{{ item.label }}{% if not item.available %}, Soon{% endif %}"
+             aria-label="{{ item.label }}{% if not item.available %} (coming soon){% endif %}"
+             {% if item.active %}aria-current="page"{% endif %}>
+            {% include "partials/icon.html" with name=item.icon %}
+            <span class="nav-link__label">{{ item.label }}</span>
+            {% if not item.available %}<span class="nav-link__badge">Soon</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="sidebar__bottom">
+    <div class="user-card">
+      <span class="avatar" aria-hidden="true" data-tooltip="{{ user.get_full_name|default:user.username }}">{{ user.username|slice:":2"|upper }}</span>
+      <span class="user-card__meta">
+        <strong>{{ user.get_full_name|default:user.username }}</strong>
+        <span>{{ user.email|default:"Signed in" }}</span>
+      </span>
+      <form method="post" action="{% url 'accounts:logout' %}" class="user-card__form">
+        {% csrf_token %}
+        <button type="submit" class="icon-btn icon-btn--subtle" aria-label="Sign out" data-tooltip="Sign out">
+          {% include "partials/icon.html" with name="logout" %}
+        </button>
+      </form>
+    </div>
+    <p class="sidebar__note">v{{ app_version }}</p>
+  </div>
+</aside>

@@ -1,0 +1,23 @@
+{% load static %}
+<nav class="academic-tabs" aria-label="Academic management">
+  <a class="academic-tab{% if '/timetable/' in request.path %} is-active{% endif %}" href="{% url 'academics:timetable' %}"{% if '/timetable/' in request.path %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="timetable" %}
+    <span>Timetable</span>
+  </a>
+  <a class="academic-tab{% if '/courses/' in request.path %} is-active{% endif %}" href="{% url 'academics:course_list' %}"{% if '/courses/' in request.path %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="book" %}
+    <span>Courses</span>
+  </a>
+  <a class="academic-tab{% if '/lecturers/' in request.path %} is-active{% endif %}" href="{% url 'academics:lecturer_list' %}"{% if '/lecturers/' in request.path %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="user" %}
+    <span>Lecturers</span>
+  </a>
+  <a class="academic-tab{% if '/venues/' in request.path %} is-active{% endif %}" href="{% url 'academics:venue_list' %}"{% if '/venues/' in request.path %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="location" %}
+    <span>Venues</span>
+  </a>
+  <a class="academic-tab{% if '/calendar/' in request.path %} is-active{% endif %}" href="{% url 'academics:calendar' %}"{% if '/calendar/' in request.path %} aria-current="page"{% endif %}>
+    {% include "partials/icon.html" with name="calendar" %}
+    <span>Calendar</span>
+  </a>
+</nav>

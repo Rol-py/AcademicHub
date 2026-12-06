@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Venue{% else %}Add Venue{% endif %}{% endblock %}
+{% block eyebrow %}Academic management{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Venue{% else %}Add Venue{% endif %}{% endblock %}
+
+{% block content %}
+{% include "academics/_tabs.html" %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'academics:venue_list' %}">Venues</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{% if is_edit %}{{ venue.name }}{% else %}Add venue{% endif %}</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Teaching space</p>
+    <h2>{% if is_edit %}Update {{ venue.name }}{% else %}Add a venue{% endif %}</h2>
+    <p class="page-head__lead">Use the same room name you want to see in the timetable.</p>
+  </div>
+</div>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="venue-form-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Record</p>
+        <h3 id="venue-form-heading">{% if is_edit %}{{ venue.name }}{% else %}New venue{% endif %}</h3>
+      </div>
+    </div>
+
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.name %}
+        {% include "partials/form_field.html" with field=form.building %}
+      </div>
+      {% include "partials/form_field.html" with field=form.capacity %}
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">
+          {% include "partials/icon.html" with name="check" %}
+          {% if is_edit %}Save changes{% else %}Add venue{% endif %}
+        </button>
+        <a class="btn btn--ghost" href="{% url 'academics:venue_list' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel panel--quiet">
+    <p class="eyebrow">Timetable link</p>
+    <h3>Venues in use</h3>
+    <p class="panel__text">
+      Venues that appear in timetable sessions cannot be deleted until those
+      sessions are moved or removed. This protects your schedule from accidental
+      gaps.
+    </p>
+    {% if is_edit %}
+      <div class="danger-zone">
+        <p class="eyebrow">Danger zone</p>
+        <p>Delete this venue when it is no longer used by any session.</p>
+        <a class="btn btn--danger btn--small" href="{% url 'academics:venue_delete' venue.pk %}">
+          {% include "partials/icon.html" with name="trash" %}
+          Delete venue
+        </a>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

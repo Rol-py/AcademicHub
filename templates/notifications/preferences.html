@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Notification preferences{% endblock %}
+{% block eyebrow %}What, when and how you are reminded{% endblock %}
+{% block page_title %}Notification preferences{% endblock %}
+
+{% block content %}
+{% include "notifications/_tabs.html" %}
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">Control every reminder</p>
+    <h2>Notification preferences</h2>
+    <p class="page-head__lead">
+      Choose which reminders you receive, how early they arrive and the hours you
+      do not want to be disturbed. These settings are read by the server-side
+      scheduler, so they take effect on the next scheduler run.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost btn--small" href="{% url 'notifications:devices' %}">
+      {% include "partials/icon.html" with name="device" %}
+      {{ device_count }} device{{ device_count|pluralize }}
+    </a>
+  </div>
+</div>
+
+{% if not push_ready %}
+  <div class="alert alert--warning" role="alert">
+    <span class="alert__icon" aria-hidden="true">{% include "partials/icon.html" with name="warning" %}</span>
+    <p class="alert__text">
+      The server has no VAPID keys configured, so push cannot be delivered yet.
+      Your preferences are saved, but nothing will be pushed until the keys are
+      set. Reminders are still recorded in the history.
+    </p>
+  </div>
+{% endif %}
+
+<form class="form-layout" method="post" action="{% url 'notifications:preferences' %}" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Master switch</p>
+        <h3>Delivery and timezone</h3>
+      </div>
+    </div>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.push_enabled %}
+      {% include "partials/form_field.html" with field=form.timezone %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Reminder types</p>
+        <h3>What to remind you about</h3>
+      </div>
+    </div>
+    <div class="form-grid form-grid--checks">
+      {% include "partials/form_field.html" with field=form.lecture_reminders %}
+      {% include "partials/form_field.html" with field=form.study_reminders %}
+      {% include "partials/form_field.html" with field=form.assignment_reminders %}
+      {% include "partials/form_field.html" with field=form.exam_reminders %}
+      {% include "partials/form_field.html" with field=form.cr_followup_reminders %}
+      {% include "partials/form_field.html" with field=form.personal_task_reminders %}
+      {% include "partials/form_field.html" with field=form.morning_briefing %}
+      {% include "partials/form_field.html" with field=form.evening_review %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Timing</p>
+        <h3>How early reminders arrive</h3>
+      </div>
+    </div>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.lecture_lead_minutes %}
+      {% include "partials/form_field.html" with field=form.study_lead_minutes %}
+      {% include "partials/form_field.html" with field=form.assignment_lead_hours %}
+      {% include "partials/form_field.html" with field=form.exam_lead_hours %}
+      {% include "partials/form_field.html" with field=form.cr_followup_lead_days %}
+      {% include "partials/form_field.html" with field=form.personal_task_lead_minutes %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Daily rhythm</p>
+        <h3>Briefing and review</h3>
+      </div>
+    </div>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.morning_briefing_time %}
+      {% include "partials/form_field.html" with field=form.evening_review_time %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Quiet hours</p>
+        <h3>Do not disturb</h3>
+      </div>
+    </div>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.quiet_hours_enabled %}
+      {% include "partials/form_field.html" with field=form.quiet_hours_start %}
+      {% include "partials/form_field.html" with field=form.quiet_hours_end %}
+    </div>
+    <p class="table-note">
+      Reminders that fall inside quiet hours are not dropped. They wait and are
+      delivered when quiet hours end, using the same dedupe key so they are never
+      duplicated.
+    </p>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">
+      {% include "partials/icon.html" with name="check" %}
+      Save preferences
+    </button>
+    <a class="btn btn--ghost" href="{% url 'notifications:list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

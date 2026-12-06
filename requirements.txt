@@ -1,0 +1,14 @@
+# Django 6.1.3 is the first release that officially supports Python 3.15.
+Django==6.1.3
+
+# REST API for the React single-page app.
+djangorestframework==3.18.3
+
+# Image handling used when generating the PWA icons.
+pillow==13.0.0
+
+# Standards-based Web Push (VAPID) delivery.
+pywebpush==2.0.3
+
+# Reading legacy .xlsx workbooks during the one-off data import.
+openpyxl==3.1.5

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Evening Review{% endblock %}
+{% block eyebrow %}Daily review{% endblock %}
+{% block page_title %}Evening Review{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:home' %}">Dashboard</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <a href="{% url 'analytics:home' %}">Analytics</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">Evening review</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head__copy">
+    <p class="eyebrow">{{ day|date:"l, j F Y" }}{% if is_today %} · today{% endif %}</p>
+    <h2>How did today go?</h2>
+    <p class="page-head__lead">
+      Start with what actually happened — the timetable, planner, calendar and
+      journal are summarised below — then write what you learned and what to
+      prioritise tomorrow.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost btn--small" href="{% url 'analytics:review_history' %}">
+      {% include "partials/icon.html" with name="clock" %}
+      Past reviews{% if history_count %} · {{ history_count }}{% endif %}
+    </a>
+  </div>
+</div>
+
+<div class="day-nav" aria-label="Choose a day">
+  <a class="btn btn--ghost btn--small" href="?date={{ prev_day|date:'Y-m-d' }}">
+    {% include "partials/icon.html" with name="chevron-left" %}
+    {{ prev_day|date:"D j M" }}
+  </a>
+  {% if not is_today %}
+    <a class="btn btn--ghost btn--small" href="{% url 'analytics:review' %}">Back to today</a>
+  {% endif %}
+  <a class="btn btn--ghost btn--small" href="?date={{ next_day|date:'Y-m-d' }}">
+    {{ next_day|date:"D j M" }}
+    {% include "partials/icon.html" with name="chevron-right" %}
+  </a>
+</div>
+
+<section aria-labelledby="facts-heading">
+  <div class="section-head">
+    <h3 id="facts-heading">What happened</h3>
+    <p class="section-head__note">Pulled from your timetable, planner, calendar and journal</p>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <span class="stat-card__icon">{% include "partials/icon.html" with name="planner" %}</span>
+        <span class="tag">Planned</span>
+      </div>
+      <p class="stat-card__label">Items on the day</p>
+      <p class="stat-card__value">{{ review_data.planned_count }}</p>
+      <p class="stat-card__note">Lectures, study blocks, activities and events.</p>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <span class="stat-card__icon">{% include "partials/icon.html" with name="check-circle" %}</span>
+        <span class="tag">Completed</span>
+      </div>
+      <p class="stat-card__label">Marked complete</p>
+      <p class="stat-card__value">{{ review_data.completed_count }}</p>
+      <p class="stat-card__note">Study blocks and activities finished.</p>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <span class="stat-card__icon">{% include "partials/icon.html" with name="warning" %}</span>
+        <span class="tag">Missed</span>
+      </div>
+      <p class="stat-card__label">Marked missed</p>
+      <p class="stat-card__value">{{ review_data.missed_count }}</p>
+      <p class="stat-card__note">Kept in history, never quietly removed.</p>
+    </div>
+  </div>
+</section>
+
+<div class="split-grid">
+  <section class="panel" aria-labelledby="planned-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Planned</p>
+        <h3 id="planned-heading">What was scheduled</h3>
+      </div>
+    </div>
+    <div class="study-dashboard">
+      {% if review_data.lectures %}
+        <p class="study-dashboard__label">Lectures</p>
+        <ul class="study-dashboard__list">
+          {% for session in review_data.lectures %}
+            <li class="study-dashboard__item">
+              <span class="study-dashboard__time">{{ session.time_label }}</span>
+              <span class="study-dashboard__body">
+                <a class="study-dashboard__title" href="{% if session.tracking %}{{ session.tracking.get_absolute_url }}{% else %}{% url 'academics:session_update' session.pk %}{% endif %}">{{ session.course.name }}</a>
+                <span class="study-dashboard__meta">
+                  {{ session.course.code }} · {{ session.venue.name }} ·
+                  <span class="state state--{{ session.tracking_status }}"><span class="state__dot" aria-hidden="true"></span>{{ session.tracking_status_label }}</span>
+                </span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if review_data.study %}
+        <p class="study-dashboard__label">Study blocks</p>
+        <ul class="study-dashboard__list">
+          {% for block in review_data.study %}
+            <li class="study-dashboard__item">
+              <span class="study-dashboard__time">{{ block.time_label }}</span>
+              <span class="study-dashboard__body">
+                <a class="study-dashboard__title" href="{% url 'planner:session_detail' block.pk %}">{{ block.title }}</a>
+                <span class="study-dashboard__meta">{{ block.course.code }} · {{ block.status_label }}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if review_data.activities %}
+        <p class="study-dashboard__label">Journal activities</p>
+        <ul class="study-dashboard__list">
+          {% for activity in review_data.activities %}
+            <li class="study-dashboard__item">
+              <span class="study-dashboard__time">{{ activity.time_label }}</span>
+              <span class="study-dashboard__body">
+                <a class="study-dashboard__title" href="{{ activity.get_absolute_url }}">{{ activity.title }}</a>
+                <span class="study-dashboard__meta">{{ activity.type_label }} · {{ activity.status_label }}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if review_data.events %}
+        <p class="study-dashboard__label">Calendar</p>
+        <ul class="study-dashboard__list">
+          {% for event in review_data.events %}
+            <li class="study-dashboard__item">
+              <span class="study-dashboard__time">{{ event.time_label }}</span>
+              <span class="study-dashboard__body">
+                <a class="study-dashboard__title" href="{% url 'academics:event_update' event.pk %}">{{ event.title }}</a>
+                <span class="study-dashboard__meta">{{ event.type_label }}{% if event.course %} · {{ event.course.code }}{% endif %}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if not review_data.planned_count %}
+        <p class="table-note">Nothing was scheduled for this day.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="outcome-heading">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Outcome</p>
+        <h3 id="outcome-heading">Completed and missed</h3>
+      </div>
+    </div>
+    {% if review_data.completed_study or review_data.completed_activities %}
+      <p class="study-dashboard__label">Completed</p>
+      <ul class="aside-list">
+        {% for block in review_data.completed_study %}
+          <li class="aside-list__item">
+            <span class="status-dot" aria-hidden="true"></span>
+            <div>
+              <p class="aside-list__title">{{ block.title }}</p>
+              <p class="aside-list__meta">Study block · {{ block.course.code }}</p>
+            </div>
+          </li>
+        {% endfor %}
+        {% for activity in review_data.completed_activities %}
+          <li class="aside-list__item">
+            <span class="status-dot" aria-hidden="true"></span>
+            <div>
+              <p class="aside-list__title">{{ activity.title }}</p>
+              <p class="aside-list__meta">{{ activity.type_label }}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if review_data.missed_study or review_data.missed_activities %}
+      <p class="study-dashboard__label">Missed</p>
+      <ul class="aside-list">
+        {% for block in review_data.missed_study %}
+          <li class="aside-list__item">
+            <span class="priority priority--high" aria-hidden="true">!</span>
+            <div>
+              <p class="aside-list__title">{{ block.title }}</p>
+              <p class="aside-list__meta">Study block · {{ block.course.code }}</p>
+            </div>
+          </li>
+        {% endfor %}
+        {% for activity in review_data.missed_activities %}
+          <li class="aside-list__item">
+            <span class="priority priority--high" aria-hidden="true">!</span>
+            <div>
+              <p class="aside-list__title">{{ activity.title }}</p>
+              <p class="aside-list__meta">{{ activity.type_label }}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if not review_data.completed_count and not review_data.missed_count %}
+      <p class="table-note">Nothing was marked complete or missed on this day.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="reflect-heading">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Reflection</p>
+      <h3 id="reflect-heading">Your review</h3>
+    </div>
+    {% if review %}<span class="pill pill--success">Saved</span>{% endif %}
+  </div>
+
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      {% include "partials/form_field.html" with field=field %}
+    {% endfor %}
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">
+        {% include "partials/icon.html" with name="check" %}
+        {% if review %}Update review{% else %}Save review{% endif %}
+      </button>
+      <a class="btn btn--ghost" href="{% url 'analytics:home' %}">Back to analytics</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
